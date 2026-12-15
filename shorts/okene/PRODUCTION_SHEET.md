@@ -52,3 +52,13 @@ Last row joins f0: same subject size (head and door at chest height), same centr
    The decompression "diagram" (row 16) is a painted 3D cut-away with no text, for the same reason.
 4. **Hero face**: this kit draws every character with the same flat white card face (the style, not a skin tone).
    Harrison Okene is a real Nigerian man; tell me if you want his face tinted instead (it changes the measured face target, L* 86-92 at night).
+
+## Decisions after checkpoint 3 (user, 2026-12) and what was built
+- Notes 1 and 2: voice and script kept as they are; the staged door lock stays in the hook.
+- Note 3: approved — 3D wall clock (spins f752-800), painted cut-away without text (f492-599), hatch slam → door slam loop.
+- Note 4: Harrison's face and head are a warm dark brown (`BROWN_SKIN` in cast.ts, rule 7); the face light still follows the turn (rule 3).
+- **Final cut list** (places.ts `SHOTS`): f0 corridor · f70 corridor (porthole, crew run past) · f140 night sea, flip · f220 seabed, hull lands ·
+  f304 washroom · f464 under water (door seal) · f492 cut-away · f600 three days (dip) · f706 face close, fish · f752 clock + whip f800-808 ·
+  f827 seabed, divers · f893 washroom, torch, grab f967 · f1030 bell, hatch slam = **12 cuts** (the checker's limit). Row 8's bulb macro became
+  the lantern dying on "pitch-black" inside the row-7 shot; the cross-fades became a dip (f600) and a whip (f800).
+- Sound: voice only (`audio/voice_en.wav`). The repo has no CC0 sound-effect library, so there are no SFX or music; the slam sounds of the loop are not there.

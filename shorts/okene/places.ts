@@ -61,7 +61,7 @@ export const SHOTS: ShotDef[] = [
       ? move(F, 0, 40, { pos: [0.55, 1.45, 0.62], target: [0.0, 1.35, -0.75], fov: 80 }, { pos: [0.12, 1.3, -0.05], target: [0.0, 1.2, -0.75], fov: 74 }, 0, 0.012)
       : move(F, 40, 70, { pos: [0.12, 1.3, -0.05], target: [0.0, 1.2, -0.75], fov: 74 }, { pos: [1.2, 0.55, 0.45], target: [-1.6, 1.0, -0.4], fov: 95 }, -6 * smooth((F - 44) / 16), 0.02) },
   // row 3 · the crew splash past the lens; through the porthole he shakes his head
-  { f0: 70, set: "corridor", note: "row 3: crew run past, Harrison in the porthole", cam: (F) => move(F, 70, 140, { pos: [0.5, 1.5, 0.66], target: [0.0, 1.5, -0.75], fov: 80 }, { pos: [0.3, 1.52, 0.4], target: [0.0, 1.52, -0.75], fov: 74 }, -3) },
+  { f0: 70, set: "corridor", note: "row 3: crew run past, Harrison in the porthole", cam: (F) => move(F, 70, 140, { pos: [0.5, 1.5, 0.68], target: [0.0, 1.45, -0.75], fov: 80 }, { pos: [0.3, 1.5, 0.58], target: [0.0, 1.45, -0.75], fov: 74 }, -3) },
   // rows 4-5 · night sea, the wave, the flip
   { f0: 140, set: "sea", note: "rows 4-5: tug on the swell, flip f193", cam: (F) => move(F, 140, 220, { pos: [-13, 2.2, 14], target: [0, 2.5, 0], fov: 100 }, { pos: [-9, 1.6, 10.5], target: [0, 3.2, 0], fov: 100 }, 18 * Math.sin(Math.PI * clamp((F - 184) / 36)), 0.15) },
   // row 6 · down on the seabed: the hull sinks into frame and lands at f272
@@ -80,7 +80,7 @@ export const SHOTS: ShotDef[] = [
   { f0: 706, set: "washroom", note: "row 12: fish f739", cam: (F) => move(F, 706, 752, { pos: [0.8, 1.86, 0.05], target: [0.2, 1.8, -0.36], fov: 76 }, { pos: [0.72, 1.86, -0.02], target: [0.2, 1.8, -0.36], fov: 74 }, 0, 0.008) },
   // row 13 · the clock, then a whip to him (fast sweep f800-808, continuous)
   { f0: 752, set: "washroom", note: "row 13: clock spins, whip f800-808", cam: (F) => {
-      const A = { pos: [0.5, 2.05, -0.3] as V3n, target: [0.55, 2.15, -1.0] as V3n, fov: 76 }, B = { pos: [0.52, 2.12, -0.45] as V3n, target: [0.55, 2.15, -1.0] as V3n, fov: 74 };
+      const A = { pos: [0.78, 2.05, -0.3] as V3n, target: [0.55, 2.15, -1.0] as V3n, fov: 76 }, B = { pos: [0.74, 2.12, -0.45] as V3n, target: [0.55, 2.15, -1.0] as V3n, fov: 74 };
       const C = { pos: [0.52, 2.0, 0.6] as V3n, target: [0.22, 1.8, -0.4] as V3n, fov: 80 }, Dd = { pos: [0.4, 1.9, 0.4] as V3n, target: [0.22, 1.8, -0.4] as V3n, fov: 78 };
       if (F < 800) return move(F, 752, 800, A, B, 0, 0.006);
       const end = move(800, 752, 800, A, B, 0, 0.006), start = move(808, 808, 827, C, Dd, 0, 0.01);

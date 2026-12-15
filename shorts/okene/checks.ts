@@ -64,6 +64,11 @@ const touches: Touch[] = [], feet: Planted[] = [], clear: Clear[] = [];
     { ...W, name: "washroom · torso ↔ mattress", air: (F) => T(mattressAt(F))(F) });
   // --- the diver (f893-1029) ---
   const DP = washDiverPose, DH = headM(S, DP), DT = (s: Surface) => torsoAir(S, DP, s), Dw = sp(893, 1029);
+  const inside = (F: number) => shotAt(F).set === "washroom" && camLocal(S, F)[2] < ROOM.z1;   // the cut-away camera is outside on purpose
+  clear.push({ ...W, name: "washroom · camera ↔ walls, vanity, counter, toilet, lamp, clock (inside shots)", minAir: 0.04, air: (F) => !inside(F) ? 1 : (() => { const c = camLocal(S, F);
+    return Math.min(roomIn(c), box(VANITY)(c), box(COUNTER)(c), box(TOILET)(c), box(lampBox)(c), box(clockBox)(c), mattressAt(F)(c)); })() });
+  clear.push({ ...W, name: "washroom · camera ↔ Harrison's head", minAir: 0.15, air: (F) => shotAt(F).set === "washroom" ? airTo(ball(camLocal(S, F), 0), H(F), HEAD_R) : 1 },
+    { ...Dw, name: "washroom · camera ↔ diver's head", minAir: 0.15, air: (F) => shotAt(F).set === "washroom" ? airTo(ball(camLocal(S, F), 0), DH(F), HEAD_R) : 1 });
   clear.push({ ...Dw, name: "washroom · diver head ↔ walls and top", air: (F) => airTo(roomIn, DH(F), HEAD_R) },
     { ...Dw, name: "washroom · diver torso ↔ mattress", air: (F) => DT(mattressAt(F))(F) },
     { ...Dw, name: "washroom · diver torso ↔ walls", air: (F) => DT(roomIn)(F) },
@@ -90,6 +95,9 @@ let grabF = GRAB.f; // the grab touch reads the diver at the same frame (set by 
     clear.push({ ...sp(70, 139), name: `corridor · crew ${nm} torso ↔ the corridor walls`, air: (F) => CT((p) => Math.min(p[2] - CORR.z0, CORR.z1 - p[2]))(F) },
       { ...sp(70, 139), name: `corridor · crew ${nm} head ↔ ceiling`, air: (F) => airTo((p) => CORR.h - 0.14 - p[1], CH(F), HEAD_R) });
   }
+  // the lens: no head ever comes within 15 cm of the camera (a head through the near plane pops)
+  for (const [nm, CP] of [["A", crewAPose], ["B", crewBPose], ["Harrison", harrisonDoorPose]] as const) { const CH = headM(S, CP);
+    clear.push({ ...sp(nm === "Harrison" ? 0 : 70, 139), name: `corridor · camera ↔ ${nm}'s head`, minAir: 0.15, air: (F) => airTo(ball(camLocal(S, F), 0), CH(F), HEAD_R) }); }
   clear.push({ ...sp(70, 139), name: "corridor · crew A ↔ crew B (torsos)", air: (F) => { const a = joints(S, crewAPose(F), F).spine(0.5).p, b = joints(S, crewBPose(F), F).spine(0.5).p; return a.distanceTo(b) * D_SCALE - 2 * TORSO_R; } });
 }
 // --- bell: Harrison seated (f1030-1061): seat on the bench, feet on the floor, head and back clear of the curved wall (the seated Z-offset rule) ---

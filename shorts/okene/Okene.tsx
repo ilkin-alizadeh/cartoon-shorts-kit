@@ -32,6 +32,7 @@ const Inner: React.FC<{ skeleton: boolean; washroomOnly: boolean }> = ({ skeleto
   const { camera, scene, gl, invalidate } = useThree(), cam = camera as THREE.PerspectiveCamera;
   const sets = useMemo(() => {
     const W = mountWashroom(scene, gl), C = mountCorridor(), S = mountSea(scene, gl), B = mountSeabed(), L = mountBell();
+    for (const r of [W.root, C.root, S.root, B.root, L.root]) r.userData.setRoot = true;
     scene.add(C.root, S.root, B.root, L.root);
     const seaBeams = [new Beam(B.root, 9), new Beam(B.root, 9)];
     return { W, C, S, B, L, seaBeams };
@@ -39,7 +40,9 @@ const Inner: React.FC<{ skeleton: boolean; washroomOnly: boolean }> = ({ skeleto
   const { W, C, S, B, L, seaBeams } = sets;
   // hold the render until the sea's skies (HDRI) and the textures are loaded
   const [handle] = useState(() => delayRender("skies and textures"));
-  useEffect(() => { (async () => { try { await S.load(); } catch (e) { console.error(e); } continueRender(handle); })(); }, [S, handle]);
+  useEffect(() => { (async () => { try { await S.load(); } catch (e) { console.error(e); }
+    for (const r of [W.root, C.root, S.root, B.root, L.root]) if (r.parent !== scene) scene.add(r);   // every set stays a direct child of the scene
+    continueRender(handle); })(); }, [S, handle, W, C, B, L, scene]);
 
   const set: SetId = washroomOnly ? "washroom" : shotAt(F).set;
   const s = washroomOnly ? washCam(F) : camAt(F), fwd = new THREE.Vector3(...s.target).sub(new THREE.Vector3(...s.pos)).normalize();

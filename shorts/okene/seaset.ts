@@ -15,7 +15,7 @@ export const mountSea = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   const root = new THREE.Group(), before = new Set(scene.children);
   const L = mountLights(scene, gl);
   const fog = scene.fog as THREE.Fog;
-  const adopt = () => { for (const c of [...scene.children]) if (!before.has(c) && c !== root) root.add(c); };
+  const adopt = () => { for (const c of [...scene.children]) if (!before.has(c) && c !== root && !c.userData.setRoot) root.add(c); };   // never another set's group
   adopt();
   const sea = new Sea(root);
   const tug = buildTug({ lit: 1 }); root.add(tug.g);
@@ -53,7 +53,7 @@ export const mountSea = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
       tug.g.position.set(0, f.y - 0.9 + tugLift(F) - (flip > 3 ? 1.2 : 0) + TUG.keelToDeck * 0.5 * Math.sin(flip), 0);
       tug.g.rotation.set(f.rx + flip, 0, f.rz, "YXZ");
       // the wave: from 30 m behind (z −) it runs in and crests over the tug at f192, then collapses into foam
-      const k = waveK(F); wave.visible = k > 0 && F < 216;
+      const k = waveK(F); wave.visible = k > 0;   // stays until the cut at f220 (it sinks into foam, never pops)
       wave.position.set(0, -1 + 1.2 * smooth(k * 2), -30 + 30 * smooth(k)); wave.scale.set(1, 0.3 + 0.9 * smooth(k * 1.5) - 0.7 * smooth((F - 196) / 16), 1);
       // rain (pure function of F): streaks falling around the camera
       for (let i = 0; i < NR; i++) { const [a, b, c] = seeds[i], y = 14 - ((b * 14 + F * 0.9) % 14); const x = cam.position.x + (a - 0.5) * 30, z = cam.position.z + (c - 0.5) * 30 - 8;
@@ -63,7 +63,7 @@ export const mountSea = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
       const sk = clamp((F - 186) / 30);
       for (let i = 0; i < NP; i++) { const a = (i * 0.618) % 1, b = (i * 0.414) % 1, s = sk * (0.6 + 0.4 * b);
         pp.set([(a - 0.5) * 14, sk > 0 ? 1 + 9 * Math.sin(Math.PI * s) * (0.4 + b) : -50, -2 + (b - 0.5) * 6 + 4 * s], i * 3); }
-      pg.attributes.position.needsUpdate = true; spray.visible = sk > 0 && sk < 1;
+      pg.attributes.position.needsUpdate = true; spray.visible = sk > 0;
       // lightning on "2013" (f144) and on the flip (f193)
       const fl = Math.max(Math.exp(-Math.abs(F - 145) / 1.5), Math.exp(-Math.abs(F - 193) / 1.5) * 1.2);
       flash.intensity = 3.5 * (fl > 0.05 ? fl : 0);

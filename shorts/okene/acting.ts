@@ -89,7 +89,7 @@ export function harrisonDoorPose(f: number): Pose3 {
 
 // ======================= the CREW in the corridor (row 3) =======================
 const crewPlan = (f0: number, z: number): StepPlan => ({ f0, origin: [-2.3 / D_SCALE, z / D_SCALE], heading: Math.PI / 2, L: 1.5, width: 0.17, steps: 6, height: 1.21, drop: 0.14 });
-export const CREW_PLANS = [crewPlan(CREW.f0, 0.18), crewPlan(CREW.f0 + 9, -0.32)];
+export const CREW_PLANS = [crewPlan(CREW.f0, 0.0), crewPlan(CREW.f0 + 9, -0.4)];   // lanes clear of the lens (camera z ≥ 0.55)
 const crewPose = (plan: StepPlan, glance: number) => (f: number): Pose3 => {
   const w = stepWalk(plan, f), turn = plan.heading - 0.5, sw = 0.45 * w.forwardR;
   const handR = local(w.hips, turn, 0.55, 0.45, 0.2 - sw), handL = local(w.hips, turn, -0.55, 0.45, 0.2 + sw);

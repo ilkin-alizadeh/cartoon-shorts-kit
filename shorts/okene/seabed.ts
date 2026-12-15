@@ -55,7 +55,7 @@ export const mountSeabed = () => {
       weeds.forEach((m) => { m.rotation.set(0.25 * Math.sin(t * 1.1 + m.userData.ph), m.userData.ph, 0.15 * Math.sin(t * 0.8 + m.userData.ph)); });
       const run = Math.max(0, F - 274); crab.position.set(-3.0 - 0.06 * Math.min(run, 30), 0.1, 6.5 + 0.03 * Math.min(run, 30)); crab.rotation.y = 0.6 + 0.1 * Math.sin(t * 12);
       const pk = Math.max(0, F - 272);
-      puffs.forEach((s, i) => { const a = s.userData.a, r = 2.5 + 0.08 * pk; s.visible = F >= 272 && F < 340; const op = Math.max(0, 1 - pk / 60);
+      puffs.forEach((s, i) => { const a = s.userData.a, r = 2.5 + 0.08 * pk; s.visible = F >= 272 && F < 340; const op = Math.max(0, 1 - pk / 60) * Math.min(1, (pk + 1) / 5);   // fades in over 5 f (no pop on the landing)
         s.position.set(Math.cos(a) * r * 1.6, 0.4 + 0.02 * pk + 0.3 * (i % 3), Math.sin(a) * r); s.scale.setScalar(1.5 + 0.06 * pk); (s.material as THREE.SpriteMaterial).opacity = 0.85 * op; });
       for (let i = 0; i < NB; i++) { const a = (i * 0.618) % 1, c = (i * 0.414) % 1, y = (c * 25 + t * (0.8 + a)) % 25; bp.set([(a - 0.5) * 6 + 0.2 * Math.sin(t + i), wreckY(F) - 1 + y, (c - 0.5) * 3], i * 3); }
       bg.attributes.position.needsUpdate = true;
