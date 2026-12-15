@@ -12,3 +12,11 @@
 5. **Never frozen.** Harrison shivers and breathes in every frame he is on screen. *(check `ALIVE`: his head moves ≥ 1 mm between any two
    consecutive frames)*
 6. **Stop rule (checkpoint 3):** no video renders until the set still is approved.
+   *(lifted 2026-12: set still approved; the final was rendered straight at 1080x1920 because every check passed)*
+7. **Harrison's skin is a realistic warm dark brown** (`BROWN_SKIN #7a4a2e` in `cast.ts`), in the flat card style, still shaded by the
+   turn-aware face light of rule 3. The kit draws the "O" eye's white in the skin colour, so he is built light (white eyes) and only the
+   head-skin material is swapped after the build (`brownSkin()` in `gear.ts`, lit with the same face-light vector). *(kit/ unchanged)*
+8. **The approved checkpoint-3 choices:** the 3D wall clock spins (no overlay), the cross-section is painted arrows with no text, the
+   hatch slam at the end matches the door slam at f0 (loop), the exact voice and script are kept. *(checks `CUTS`, `BEAT`)*
+9. **Seated in the bell, the head keeps air to the curved wall** (rule 4 for a seat with no chair back): he sits over the middle of the
+   bench and leans forward. *(checks `CLEAR bell · head ↔ curved wall`, `back ↔ curved wall`, `seat over the bench`, `TOUCH seat`)*

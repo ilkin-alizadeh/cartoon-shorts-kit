@@ -7,16 +7,18 @@ import { Builder } from "../../kit/builder";
 import { inkOutline, INK } from "../../kit/ink";
 import { paintedWood, paintedMetal, flatPaint } from "../../kit/painted_wood";
 import { applySiteLight, type Lamp } from "../../kit/character/paint";
+import { Beam } from "./gear";
+import { cutaway } from "./places";
 import { ROOM, WATER_Y, SINK_Y, CRATE, COUNTER, VANITY, TOILET, DOOR, MATTRESS, PORTHOLE, LAMP, CLOCK, D_SCALE, CRATE_TOP, HARRISON_AT, mattressBob, type Box } from "./layout";
 
 type T3 = [number, number, number];
 const SINK_MIRROR_Y = ROOM.y1 - 0.85 - 0.45;   // the mirror stood above the sink: now below it
-const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-const canvas = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-const tex = (c: HTMLCanvasElement, rep: [number, number] = [1, 1]) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; };
+export const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+export const canvas = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+export const tex = (c: HTMLCanvasElement, rep: [number, number] = [1, 1]) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; };
 
 /** painted tiles: `n` × `m` tiles per repeat, each tile ±5 % tone, soft grout, a light lip on the top edge of every tile (painted relief) */
-const tiles = (o: { n: number; m: number; a: string; b?: string; grout: string; checker?: boolean; seed?: number }) => {
+export const tiles = (o: { n: number; m: number; a: string; b?: string; grout: string; checker?: boolean; seed?: number }) => {
   const P = 512, c = canvas(P, P), g = c.getContext("2d")!, R = rnd(o.seed ?? 7), tw = P / o.n, th = P / o.m;
   g.fillStyle = o.grout; g.fillRect(0, 0, P, P);
   for (let i = 0; i < o.n; i++) for (let j = 0; j < o.m; j++) {
@@ -28,7 +30,7 @@ const tiles = (o: { n: number; m: number; a: string; b?: string; grout: string; 
   return c;
 };
 /** an emissive sign: bold lettering on a plate (signs stay readable in the dark); flip = upside down (the room is) */
-const signMat = (text: string, o: { bg: string; fg: string; w?: number; h?: number; flip?: boolean; e?: number }) => {
+export const signMat = (text: string, o: { bg: string; fg: string; w?: number; h?: number; flip?: boolean; e?: number }) => {
   const W = o.w ?? 512, H = o.h ?? 160, c = canvas(W, H), g = c.getContext("2d")!;
   g.fillStyle = o.bg; g.fillRect(0, 0, W, H); g.strokeStyle = o.fg; g.lineWidth = 10; g.strokeRect(12, 12, W - 24, H - 24);
   if (o.flip) { g.translate(W, H); g.rotate(Math.PI); }
@@ -37,7 +39,7 @@ const signMat = (text: string, o: { bg: string; fg: string; w?: number; h?: numb
   g.fillText(text, W / 2, H / 2 + 4);
   const t = tex(c); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color("#ffffff"), emissiveIntensity: o.e ?? 0.55, roughness: 0.6 });
 };
-const plate = (parent: THREE.Object3D, m: THREE.Material, w: number, h: number, p: T3, ry = 0, rz = 0) => {
+export const plate = (parent: THREE.Object3D, m: THREE.Material, w: number, h: number, p: T3, ry = 0, rz = 0) => {
   const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), m); me.position.set(...p); me.rotation.set(0, ry, rz); parent.add(me); return me; };
 const boxAt = (A: Builder, b: Box, m: THREE.Material, r = 0.02) => A.box(b.s[0], b.s[1], b.s[2], m, b.c[0], b.c[1], b.c[2], r);
 
@@ -72,7 +74,7 @@ const causticMat = () => new THREE.ShaderMaterial({
     void main(){ float c = cell(vP * 3.2); float k = pow(1.0 - smoothstep(0.0, 0.35, abs(c - 0.42)), 3.0); gl_FragColor = vec4(vec3(0.45, 0.75, 1.0) * k * 0.22, 1.0); }` });
 
 /** soft vertical shaft: bright at the porthole, fading upwards (additive) */
-const shaftMat = () => { const c = canvas(64, 256), g = c.getContext("2d")!, gr = g.createLinearGradient(0, 256, 0, 0);
+export const shaftMat = () => { const c = canvas(64, 256), g = c.getContext("2d")!, gr = g.createLinearGradient(0, 256, 0, 0);
   gr.addColorStop(0, "rgba(120,180,255,0.55)"); gr.addColorStop(1, "rgba(120,180,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
   const h = g.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, "rgba(0,0,0,1)"); h.addColorStop(0.5, "rgba(0,0,0,0)"); h.addColorStop(1, "rgba(0,0,0,1)");
   g.globalCompositeOperation = "destination-out"; g.fillStyle = h; g.fillRect(0, 0, 64, 256);
@@ -91,7 +93,7 @@ export const mountWashroom = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   const wall = (w: number, h: number, p: T3, r: T3) => { const g = new THREE.PlaneGeometry(w, h), m = wallM.clone(); m.map = wallT.clone(); m.map.repeat.set(w / 0.6, h / 0.6); m.map.needsUpdate = true;
     const me = new THREE.Mesh(g, m); me.position.set(...p); me.rotation.set(...r); me.receiveShadow = true; root.add(me); return me; };
   wall(W, H, [0, H / 2, z0], [0, 0, 0]);                     // back
-  wall(W, H, [0, H / 2, z1], [0, Math.PI, 0]);               // front (behind the camera)
+  const front = wall(W, H, [0, H / 2, z1], [0, Math.PI, 0]);   // front (behind the camera; removed for the cut-away)
   wall(Dp, H, [x0, H / 2, 0], [0, Math.PI / 2, 0]);          // left
   wall(Dp, H, [x1, H / 2, 0], [0, -Math.PI / 2, 0]);         // right
   { // top = the old floor: small checker tiles
@@ -230,6 +232,30 @@ export const mountWashroom = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   mg.setAttribute("position", new THREE.BufferAttribute(mp, 3));
   const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#9cc8ff", size: 0.012, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); motes.renderOrder = 4; root.add(motes);
 
+  // ---- row 10, the CROSS-SECTION (front wall cut away, seen from outside): steel cut edge, the water's cut face, pressure arrows ----
+  const section = new THREE.Group(); root.add(section); { const S = new Builder(), cut = paintedMetal("#3a4458"), t = 0.09;
+    S.box(W + 2 * t, t, 0.06, cut, 0, y1 + t / 2, z1); S.box(W + 2 * t, t, 0.06, cut, 0, y0 - t / 2, z1);
+    S.box(t, H, 0.06, cut, x0 - t / 2, H / 2, z1); S.box(t, H, 0.06, cut, x1 + t / 2, H / 2, z1); section.add(S.done(false));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(W, WATER_Y - y0), new THREE.MeshBasicMaterial({ color: "#1b6fa8", transparent: true, opacity: 0.42, depthWrite: false, fog: false }));
+    face.position.set(0, (WATER_Y + y0) / 2, z1 - 0.005); face.renderOrder = 6; section.add(face);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.018), new THREE.MeshBasicMaterial({ color: new THREE.Color("#bfe8ff").multiplyScalar(1.4), toneMapped: false, fog: false }));
+    line.position.set(0, WATER_Y, z1 - 0.004); line.renderOrder = 7; section.add(line);
+    // painted arrows, no text: the trapped air (pale) presses DOWN on the water, the sea (blue) pushes UP; they meet at the waterline
+    const arrow = (x: number, y: number, down: boolean, col: string) => { const a = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.3), toneMapped: false, fog: false });
+      const shaft = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.22), m); shaft.position.y = 0.11; a.add(shaft);
+      const head = new THREE.Mesh(new THREE.CircleGeometry(0.075, 3), m); head.rotation.z = Math.PI / 2; head.position.y = 0.0; a.add(head);   // triangle pointing −y
+      a.rotation.z = down ? 0 : Math.PI; a.position.set(x, y, z1 + 0.02); a.renderOrder = 9; a.userData = { y, down }; section.add(a); return a; };
+    for (const x of [-0.9, -0.3, 0.3, 0.9]) { arrow(x, WATER_Y + 0.08, true, "#f4f1ea"); arrow(x + 0.15, WATER_Y - 0.08, false, "#57b2ff"); } }
+  /** the battery lantern's strength over the story: full; flickers out on "pitch-black" (f391); limps back weaker; fades as the days pass; nearly dead when the divers come */
+  const lampK = (F: number) => {
+    if (F < 384) return 1;
+    if (F < 430) { const k = F < 391 ? (Math.sin(F * 2.7) > 0 ? 1 : 0.25) : F < 412 ? 0.04 : Math.min(1, (F - 412) / 18) * 0.72 * (Math.sin(F * 3.1) > -0.4 ? 1 : 0.4); return Math.max(0.04, k); }
+    if (F < 706) return 0.72;
+    if (F < 893) return 0.72 - 0.3 * Math.min(1, (F - 706) / 120);
+    return 0.1;
+  };
+  const beam = new Beam(root, 3.2, true);
+
   // ---- lights: amber battery lamp (key, crisp shadow) + blue porthole glow + low blue fill ----
   const amber = new THREE.PointLight("#ffb05a", 0.36, 0, 2.6); amber.position.set(lx, ly - 0.06, lz); amber.castShadow = true; amber.shadow.mapSize.set(1024, 1024); amber.shadow.radius = 2; amber.shadow.bias = -0.002; root.add(amber);
   const blue = new THREE.PointLight("#3f8fd8", 1.5, 0, 2); blue.position.set(PORTHOLE.x, PORTHOLE.y, z0 + 0.25); root.add(blue);
@@ -240,25 +266,38 @@ export const mountWashroom = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   // the characters' group: stands on the crate top, 1 unit = 1 D
   const chars = new THREE.Group(); chars.scale.setScalar(D_SCALE); chars.position.set(0, CRATE_TOP, 0); root.add(chars);
 
-  return { root, chars, water, lamp: new THREE.Vector3(...LAMP.pos), porthole: new THREE.Vector3(PORTHOLE.x, PORTHOLE.y, z0 + 0.25),
+  const bulbCol = (bulb.material as THREE.MeshBasicMaterial).color.clone(), fog = scene.fog as THREE.Fog, fogCol = fog.color.clone();
+  return { root, chars, water, beam, lampK, lamp: new THREE.Vector3(...LAMP.pos), porthole: new THREE.Vector3(PORTHOLE.x, PORTHOLE.y, z0 + 0.25),
+    fog, background: new THREE.Color("#0a1c30"),
     /** everything alive at frame F (pure function of F) */
     update: (F: number, cam: THREE.Camera) => {
-      const t = F / 30;
+      const t = F / 30, lk = lampK(F), cutK = cutaway(F), under = cam.position.y < WATER_Y - 0.02;
+      // modes: the cut-away (row 10) and under water (row 9)
+      front.visible = !cutK; section.visible = cutK;
+      section.children.forEach((a) => { if (a.userData.down !== undefined) a.position.y = a.userData.y + (a.userData.down ? 1 : -1) * 0.025 * Math.sin(t * 4); });
+      if (cutK) { fog.near = 4; fog.far = 12; fog.color.set("#06142a"); }
+      else if (under) { fog.near = 0.1; fog.far = 2.6; fog.color.set("#0b3d66"); }
+      else { fog.near = 1.6; fog.far = 6.0; fog.color.copy(fogCol); }
+      (bulb.material as THREE.MeshBasicMaterial).color.copy(bulbCol).multiplyScalar(lk); amber.intensity = 0.36 * lk;
+      const black = F >= 391 && F < 412 ? 0.5 : 1;   // "pitch-black": the lantern dies and the room sinks to the porthole's glow
+      blue.intensity = 1.5 * (F >= 893 ? 0.55 : 1) * black; fill.intensity = 0.34 * black; blueUp.intensity = 0.2 * black;
       (water.material as THREE.ShaderMaterial).uniforms.uT.value = t; (caus.material as THREE.ShaderMaterial).uniforms.uT.value = t;
       mattress.position.set(MATTRESS.c[0], MATTRESS.c[1] + mattressBob(F), MATTRESS.c[2]); mattress.rotation.set(0.012 * Math.sin(t * 1.9), 0.04, 0.015 * Math.sin(t * 2.2 + 1));
       for (const f of floats) { f.o.position.set(f.x + 0.02 * Math.sin(t * 0.4 + f.ph), WATER_Y + f.h + 0.006 * Math.sin(t * 2.1 + f.ph), f.z + 0.02 * Math.cos(t * 0.35 + f.ph)); f.o.rotation.set(0.15 * Math.sin(t * 1.7 + f.ph), f.spin * t * 0.3 + f.ph, 0.12 * Math.sin(t * 1.3 + f.ph)); }
       const fa = t * 0.9; fish.position.set(0.0 + 0.28 * Math.cos(fa), 1.28 + 0.03 * Math.sin(t * 2.3), 0.05 + 0.18 * Math.sin(fa)); fish.rotation.set(0, -fa - Math.PI / 2 + 0.15 * Math.sin(t * 14), 0);
+      if (F >= 712 && F < 760) { const k = (F - 712) / 48; fish.position.set(0.75 - 1.1 * k, WATER_Y + 0.012 + 0.01 * Math.sin(F * 0.9), -0.12 + 0.05 * Math.sin(F * 0.3)); fish.rotation.set(0, Math.PI + 0.2 * Math.sin(F * 1.3), 0.1); }
       for (let i = 0; i < NM; i++) { const [a, b, c] = seeds[i], up = (b + t * 0.05 * (0.5 + a)) % 1; mp[i * 3] = PORTHOLE.x + (a - 0.5) * 0.9 + 0.05 * Math.sin(t + c * 9); mp[i * 3 + 1] = PORTHOLE.y - 0.1 + up * (WATER_Y - PORTHOLE.y + 0.05); mp[i * 3 + 2] = z0 + 0.15 + c * 0.9; }
       mg.attributes.position.needsUpdate = true;
-      const mins = (F / 30) * 0.5 + 23 * 60 + 47;                    // a normal clock (row 13 spins it in step 5)
+      // a normal clock; row 13 (f752-800) spins it through the three days (~62 h), easing in and out
+      const mins = (F / 30) * 0.5 + 23 * 60 + 47 + 62 * 60 * (F < 752 ? 0 : F > 800 ? 1 : (1 - Math.cos(Math.PI * (F - 752) / 48)) / 2) + (F >= 600 ? 9 * 60 : 0);
       minH.rotation.z = -((mins % 60) / 60) * Math.PI * 2; hourH.rotation.z = -(((mins / 60) % 12) / 12) * Math.PI * 2;
       void cam;
       return { night: 1 };
     },
     /** the site light on the characters (group in D): amber lit side, blue shaded side, the two practical lamps */
-    siteLight: (group: THREE.Object3D) => {
+    siteLight: (group: THREE.Object3D, F = 560, torch?: THREE.Vector3) => {
       const at = (v: THREE.Vector3) => { const p = group.worldToLocal(v.clone()); return [p.x, p.y, p.z] as [number, number, number]; };
-      const lamps: Lamp[] = [{ pos: at(new THREE.Vector3(...LAMP.pos)), color: "#ffb05a", strength: 0.6, reach: 3.0 / D_SCALE },
+      const lk = lampK(F), lamps: Lamp[] = [torch ? { pos: at(torch), color: "#fff0b0", strength: 0.75, reach: 2.5 / D_SCALE } : { pos: at(new THREE.Vector3(...LAMP.pos)), color: "#ffb05a", strength: 0.6 * Math.max(0.15, lk), reach: 3.0 / D_SCALE },
         { pos: at(new THREE.Vector3(PORTHOLE.x, PORTHOLE.y, z0 + 0.25)), color: "#4a90d8", strength: 0.35, reach: 2.0 / D_SCALE }];
       applySiteLight(group, { color: "#f0dcc2", ambient: "#bcc8e4", lamps });
     },
