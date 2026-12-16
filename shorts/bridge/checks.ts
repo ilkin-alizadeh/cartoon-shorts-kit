@@ -101,7 +101,7 @@ const onAt = (who: string, F: number) => spansOf(who).some(([a, b]) => F >= a &&
   const lens = SHOTS.map((s, i) => ({ id: s.id, n: shotEnd(i) - s.f0 + 1 })), long = lens.filter((l) => l.n >= 120), max = lens.reduce((a, b) => (b.n > a.n ? b : a));
   const avg = FRAMES / SHOTS.length / FPS;
   say("SHOT LENGTH", !long.length, `${SHOTS.length} shots, average ${avg.toFixed(2)} s, longest ${max.id} ${max.n} f (< 120)${long.length ? ` · too long: ${long.map((l) => l.id).join(", ")}` : ""}`);
-  const cam = checkCamera({ frames: FRAMES - 1, height: HEIGHT, shot: (F) => camAt(F), cuts: CUTS, limits: { maxCuts: 28 } });
+  const cam = checkCamera({ frames: FRAMES - 1, height: HEIGHT, shot: (F) => camAt(F), cuts: CUTS, limits: { maxCuts: 27 } });
   verdicts.push(cam.pass); lines.push(...cam.lines.map((l) => `CAMERA      ${l}`));
 }
 

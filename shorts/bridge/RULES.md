@@ -29,9 +29,9 @@ where the brief says nothing. **Where the brief and the kit disagree, the brief 
 
 ## 4. Pace and camera (brief overrides the kit's cut cap)
 9. **A new visual every ~2.5 s, no shot longer than 4 s (120 f), continuous smooth camera travel inside every shot.** The kit caps cuts
-   at 10-12 per short; the brief's pace needs 27 shots plus 2 insert angles (the burger macro inside S06 at f318, the reverse on the
-   minivan inside S23 at f1622), so the cap is raised to 28 cuts for this short. *(checks `SHOT LENGTH` all < 120 f; `CAMERA` measured
-   cuts = the 28 declared, still ≤ 8 %, roll ≤ 18°, fov ≤ 112°)*
+   at 10-12 per short; the brief's pace needs 27 shots plus 1 insert angle (the burger macro inside S06 at f318), so the cap is raised to
+   27 cuts for this short. *(checks `SHOT LENGTH` all < 120 f; `CAMERA` measured
+   cuts = the 27 declared, still ≤ 8 %, roll ≤ 18°, fov ≤ 112°)*
 10. **Every storyboard line of the brief is seen on its words** (the word-locked table in `PRODUCTION_SHEET.md`). *(check `ANCHORS`:
     each anchor frame lies inside its shot)*
 
@@ -51,6 +51,15 @@ where the brief says nothing. **Where the brief and the kit disagree, the brief 
     *(check `ALIVE`: no actor's head stays within 1 mm for > 12 consecutive frames)*
 16. **Bright frames under 35 % near-white** (L* > 95). *(measured on every keyframe by `tools/sheet.py`; the line prints PASS/FAIL)*
 
-## 7. Stops
-17. **STOPPING POINT 3 (set still): no MP4 renders until the user approves the keyframes.** Deliverables at this stop: the word-locked
+## 7. Delivery (user's notes of Stop 3)
+18. **No burned-in voiceover captions in the final video** (the user adds their own in CapCut): the final render is the
+    `BridgeNoCaptions` composition. Kept: the two speech bubbles, the SILENT and 0 IN GAP badges, and every 3D sign and BA-DUMP! pop.
+19. **S23 (f1575-1650): closer and lower on the RED minivan braking right in front of the buckled orange deck.**
+
+20. **Final audio = `audio/ bridge.mp3` itself**, muxed onto the rendered picture as AAC. The word clock was measured on
+    `voice_en.wav`, which `voice_prep.py` made by trimming the mp3's 93 ms of leading silence. So the mp3 starts 0.093 s in, with
+    nothing else changed, which keeps every word frame-locked.
+
+## 8. Stops
+17. **STOPPING POINT 3 (set still): no MP4 renders until the user approves the keyframes.** (Approved with the 2 fixes of rules 18-19.) Deliverables at this stop: the word-locked
     production table, the complete 3D set, and 540x960 keyframe contact sheets (`tools/sheet.py`).

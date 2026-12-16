@@ -172,9 +172,10 @@ export const SHOTS: ShotDef[] = [
   { f0: 1486, id: "S22", words: "Their bolts burst like fireworks!", cam: (F) => { const s = move(F, 1486, 1559,
       { pos: [22.7, 0.75, -13.4], target: [21.45, 0.25, -15.0], fov: 80 }, { pos: [23.6, 1.4, -12.3], target: [21.3, 0.6, -15.2], fov: 87.7 }, 0, 0.008);
       s.pos[0] += shake(F, 1503, 10, 0.05) + shake(F, 1517, 10, 0.04); return s; } },
-  { f0: 1559, id: "S23", words: "The deck bucks like a rodeo bull, inches from a minivan.", inserts: [1622], cam: (F) => { const s = F < 1622
-      ? move(F, 1559, 1622, { pos: [26, 4.2, -2.5], target: [9, 1.0, -18], fov: 87.7 }, { pos: [20.5, 1.8, -10.5], target: [12, 0.9, -17.5], fov: 87.7 }, 0, 0.03)
-      : move(F, 1622, 1676, { pos: [20.6, 1.6, -13.9], target: [14.6, 1.1, -19.2], fov: 84 }, { pos: [19.9, 1.25, -14.4], target: [15.0, 1.0, -19.4], fov: 80 }, 0, 0.012);
+  // one continuous low move inside the rival deck (from the empty eastbound lane): the hump rises and bucks ahead, then the lens sinks and
+  // closes in as the red minivan brakes in the westbound lane and stops with its nose a hand's width from the hump's foot (f1646)
+  { f0: 1559, id: "S23", words: "The deck bucks like a rodeo bull, inches from a minivan.", cam: (F) => { const s = move(F, 1559, 1676,
+      { pos: [23.4, 1.9, -15.3], target: [9.5, 1.6, -18.6], fov: 87.7 }, { pos: [20.9, 0.75, -16.3], target: [14.6, 1.0, -20.4], fov: 78 }, 0, 0.012);
       s.pos[1] += shake(F, 1573, 12, 0.07) + shake(F, 1592, 10, 0.05); return s; } },
   { f0: 1676, id: "S24", words: "Heat stretches metal.", cam: (F) => move(F, 1676, 1726,
       { pos: [22.0, 4.4, 3.4], target: [21.98, 0, 0.6], fov: 80 }, { pos: [22.0, 3.6, 1.6], target: [21.98, 0, -0.9], fov: 78 }, 0, 0.01) },

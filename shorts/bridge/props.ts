@@ -15,7 +15,7 @@ export type CarStyle = { body: string; roof?: string; len: number; wid: number; 
 export const CAR_STYLES: Record<string, CarStyle> = {
   hatch: { body: "#e8302a", len: 3.9, wid: 1.75, h: 0.75, cab: 0.62 },
   sleek: { body: "#c9d3dc", len: 4.7, wid: 1.85, h: 0.62, cab: 0.5 },
-  van: { body: "#3f7fe0", len: 4.9, wid: 1.95, h: 0.95, cab: 0.85, van: true, stripe: "#ffffff" },
+  van: { body: "#e0302a", len: 4.9, wid: 1.95, h: 0.95, cab: 0.85, van: true, stripe: "#ffffff" },
   taxi: { body: "#ffcc22", len: 4.4, wid: 1.8, h: 0.7, cab: 0.58 },
   green: { body: "#3dbb6a", len: 4.2, wid: 1.8, h: 0.72, cab: 0.6 },
   pink: { body: "#ff7eb0", len: 3.7, wid: 1.7, h: 0.78, cab: 0.64 },
