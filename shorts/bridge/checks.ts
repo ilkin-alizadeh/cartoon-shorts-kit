@@ -12,7 +12,7 @@ import {
   carX, stream, mercury, craneAt, plankSwing, burgerY, BURGER_LET_GO, heatAt, RIBBON_CUT, BUBBLES, BADGES, deckEnd,
 } from "./layout";
 import { WORDS } from "./words";
-import { ACTORS, GESTURES, jointsOf, rookiePose, foremanPose, flawlessPose, workerPose, floorAt, faceLight, headOffCamera, HAND_R } from "./acting";
+import { ACTORS, GESTURES, jointsOf, rookiePose, foremanPose, flawlessPose, workerPose, floorAt, faceLight, headOffCamera, HAND_R, HOOK_LOOK } from "./acting";
 
 const lines: string[] = [], verdicts: boolean[] = [];
 const ok = (b: boolean) => (b ? "PASS" : "FAIL");
@@ -49,16 +49,20 @@ const onAt = (who: string, F: number) => spansOf(who).some(([a, b]) => F >= a &&
 
 // ---------------- HOOK (rule 5) ----------------
 {
+  // f0: an elevated 3/4 bird's-eye (25-60° down) over the deck end; the open gap at the cliff edge is in frame and wide enough to read
+  // (≥ 16 px across at 1080 wide where the rookie stands), the rookie (head and feet) in frame, looking at the gap, then turning to camera
   const c0 = camAt(0), d = new THREE.Vector3(...c0.target).sub(new THREE.Vector3(...c0.pos)).normalize(), down = (Math.asin(-d.y) * 180) / Math.PI;
-  const slot = project([slotX(0), 0, c0.pos[2] - 0.1], 0), slotIn = slot.front && slot.x > 0.1 && slot.x < 0.9 && slot.y > 0.1 && slot.y < 0.9;
-  // the slot is open below the camera: the lip (12 cm) is thinner than the slot is wide, so the line of sight from the lens through the slot clears it
-  const seeThrough = Math.abs(c0.pos[0] - slotX(0)) < gap(0) / 2 && gap(0) > 0.12 * (Math.abs(d.x) / Math.max(1e-6, -d.y));
+  const DGAP = [HOOK_LOOK[0] / D_SCALE, HOOK_LOOK[1] / D_SCALE], zR = J("rookie", 0).head.z * D_SCALE;
+  const gl = project([deckEnd(0), 0, zR], 0), gr = project([deckEnd(0) + gap(0), 0, zR], 0);
+  const gapIn = gl.front && gr.front && gl.x > 0.05 && gr.x < 0.95 && gl.y > 0.05 && gl.y < 0.95, gapPx = Math.abs(gr.x - gl.x) * WIDTH;
+  const j0 = J("rookie", 0), h0 = project(toM(j0.head), 0), a0 = project(toM(j0.ankleR), 0), rookieIn = [h0, a0].every((p) => p.front && p.x > 0.05 && p.x < 0.95 && p.y > 0.05 && p.y < 0.95);
+  const p0 = rookiePose(0), look = Math.abs(Math.atan2(Math.sin((p0.head?.turn ?? p0.turn) - Math.atan2(DGAP[0] - j0.head.x, DGAP[1] - j0.head.z)), Math.cos((p0.head?.turn ?? p0.turn) - Math.atan2(DGAP[0] - j0.head.x, DGAP[1] - j0.head.z)))) * 180 / Math.PI;
   const p26 = rookiePose(26), j26 = J("rookie", 26), cam26 = camAt(26).pos.map((v) => v / D_SCALE) as V3;
   const facing = Math.abs(headOffCamera(p26.head?.turn ?? p26.turn, [j26.head.x, j26.head.y, j26.head.z], cam26)) * 180 / Math.PI;
   const point = GESTURES.find((g) => g.who === "rookie" && /point at the gap/.test(g.name)), strike = point ? point.t0 + 5 : 999;
   const h40 = project(toM(J("rookie", 40).head), 40), inFrame = h40.front && h40.x > 0.05 && h40.x < 0.95 && h40.y > 0.02 && h40.y < 0.7;
-  say("HOOK", down >= 60 && slotIn && seeThrough && facing <= 25 && strike <= 32 && SHOTS[1].f0 <= 75 && inFrame,
-    `f0 looks ${down.toFixed(0)}° down (≥ 60) straight through the slot (in frame ${slotIn ? "yes" : "no"}, line of sight clears the lip ${seeThrough ? "yes" : "no"}) · rookie head ${facing.toFixed(0)}° off camera at f26 (≤ 25) · point strikes f${strike} (≤ 32) · rookie's head in frame at f40 ${inFrame ? "yes" : "no"}`);
+  say("HOOK", down >= 25 && down <= 60 && gapIn && gapPx >= 16 && rookieIn && look <= 20 && facing <= 25 && strike <= 32 && SHOTS[1].f0 <= 75 && inFrame,
+    `f0 elevated 3/4 bird's-eye ${down.toFixed(0)}° down (25-60) · gap in frame ${gapIn ? "yes" : "NO"}, ${gapPx.toFixed(0)} px across (≥ 16) · rookie in frame ${rookieIn ? "yes" : "NO"}, head ${look.toFixed(0)}° off the gap at f0 (≤ 20) · ${facing.toFixed(0)}° off camera at f26 (≤ 25) · point strikes f${strike} (≤ 32) · S02 at f${SHOTS[1].f0} (≤ 75) · head in frame at f40 ${inFrame ? "yes" : "no"}`);
 }
 
 // ---------------- MOVING (rule 7): every listed element changes state inside its window ----------------

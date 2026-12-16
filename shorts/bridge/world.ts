@@ -8,7 +8,7 @@ import { mountCanyon } from "./canyon";
 import { buildTeal, buildRival } from "./bridges";
 import { makeCar, makeCrane, CAR_STYLES, cheeseburger, donut, hotdog, potatoChip, tapeMeasure, wheelbarrow, scissors, wrench, interstateSign, thermometer, plankSign, bunting, fireworks, confetti, popText, popK, loadFont } from "./props";
 import { PAL } from "./mats";
-import { XE, TEAL, RIVAL, gap, slotX, deckEnd, carX, WHEELBASE, bumpAt, stream, CRANES, SIGN_AT, THERMO_AT, PLANK_AT, RIBBON_X, RIBBON_CUT, mercury, degreesAt, monthAt, rivalDeckY, ramp, clamp, HUMP, craneAt, plankSwing, burgerY, BURGER_LET_GO, heatAt } from "./layout";
+import { XE, TEAL, RIVAL, gap, slotX, FOOD, deckEnd, carX, WHEELBASE, bumpAt, stream, CRANES, SIGN_AT, THERMO_AT, PLANK_AT, RIBBON_X, RIBBON_CUT, mercury, degreesAt, monthAt, rivalDeckY, ramp, clamp, HUMP, craneAt, plankSwing, burgerY, BURGER_LET_GO, heatAt } from "./layout";
 
 export type Hands = Partial<Record<"burger" | "donut" | "hotdog" | "chip" | "tape" | "barrow" | "scissors" | "wrench", { pos: [number, number, number]; yaw?: number; open?: number }>>;
 /** the heat of the summer, 0-1 (sun halo, sky, light, shimmer) */
@@ -59,10 +59,11 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
       if (F >= BURGER_LET_GO && F < 450) { const t = F - BURGER_LET_GO; burger.visible = true; burger.position.set(slotX(F), burgerY(F), 0.95); burger.rotation.set(0.06 * t, 0, 0.08 * t); }
       else put(burger, hands.burger);
       // the food that fits the shrinking slot (rows 15-17): stood in the slot on its edge, held by the foreman's fingers
-      const inSlot = (o: THREE.Object3D, f0: number, f1: number, y: number, rotY: number) => { o.visible = F >= f0 && F < f1; if (o.visible) { o.position.set(slotX(F), y, 0.6133); o.rotation.set(0, rotY, 0); } };
-      inSlot(dn, 980, 1016, 0.012, Math.PI / 2); dn.scale.set(1, 1, Math.max(0.3, Math.min(1, gap(F) / 0.034)));
-      inSlot(hd, 1016, 1062, 0.006, Math.PI / 2); hd.rotation.set(0, Math.PI / 2, 0); hd.rotation.x = 0;
-      inSlot(chip, 1062, 1121, 0.02, Math.PI / 2);
+      // the food sits ON TOP of the jagged plates (top y = 0.03), bridging the slot, at 1.8× size (FOOD in layout.ts)
+      const onPlates = (o: THREE.Object3D, f0: number, f1: number, y: number, rx: number, ry: number) => { o.visible = F >= f0 && F < f1; if (o.visible) { o.position.set(slotX(F), y, 0.6133); o.rotation.set(rx, ry, 0); o.scale.setScalar(FOOD.scale); } };
+      onPlates(dn, 980, 1016, FOOD.donutY, -Math.PI / 2, 0.3);
+      onPlates(hd, 1016, 1062, FOOD.hotdogY, 0, 0.12);
+      onPlates(chip, 1062, 1121, FOOD.chipY, -Math.PI / 2, 0.5);
       put(tape.g, hands.tape); if (hands.tape) tape.setLen(0.1524);
       if (F >= 55 && F < 109) { tape.g.visible = true; tape.g.position.set(deckEnd(F) - 0.12, 0.035, -2.75); tape.g.rotation.set(0, 0, 0); tape.setLen(0.1524 + 0.08); }
       put(barrow, hands.barrow); put(sc.g, hands.scissors); if (hands.scissors) sc.set(hands.scissors.open ?? 0); put(wr, hands.wrench);

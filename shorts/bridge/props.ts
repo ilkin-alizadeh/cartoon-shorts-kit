@@ -106,7 +106,7 @@ export function potatoChip() {
   const geo = new THREE.CircleGeometry(0.03, 24), p = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, 0.35 * (x * x - y * y) / 0.03); p.setY(i, y * 0.85); }
   geo.computeVertexNormals(); const m = new THREE.Mesh(geo, toon("#f6c94a", { side: THREE.DoubleSide })); const g = new THREE.Group(); g.add(m);
-  const e = new THREE.Mesh(new THREE.RingGeometry(0.028, 0.031, 24), toon("#c99428", { side: THREE.DoubleSide })); e.geometry.attributes.position.array.forEach(() => 0); g.add(e);
+  const e = new THREE.Mesh(new THREE.RingGeometry(0.028, 0.031, 24), toon("#c99428", { side: THREE.DoubleSide })); { const q = e.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i); q.setZ(i, 0.35 * (x * x - y * y) / 0.03); q.setY(i, y * 0.85); } } g.add(e);
   return g;   // a thin disc in the x-y plane (stands on edge in the slot)
 }
 

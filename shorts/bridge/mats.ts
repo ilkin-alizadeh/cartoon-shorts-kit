@@ -36,3 +36,46 @@ export const PAL = {
   teal: "#17a6b8", tealDark: "#0d6f86", orange: "#e8482a", orangeDark: "#a92a1c", steel: "#9fb2c2", asphalt: "#4a4c5a", concrete: "#d9cdb8",
   rockA: "#d8643a", rockB: "#f0a868", rockC: "#b8442c", rockD: "#f6d2a0", rockE: "#c9563a", sand: "#eebc82", river: "#1cc7c9", ink: "#141018",
 };
+
+// ---------- ILLUSTRATED SURFACES: procedural ink drawn in the toon shader (world-space, constant pixel width, fading where too dense) ----------
+const GLSL_INK = /* glsl */ `
+float ihs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ins(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ihs(i), ihs(i + vec2(1, 0)), f.x), mix(ihs(i + vec2(0, 1)), ihs(i + vec2(1, 1)), f.x), f.y); }
+// a line every 1 unit of c, wPx pixels wide, faded out when the lines come closer than ~5 px on screen
+float inkLine(float c, float wPx){ float fw = max(fwidth(c), 1e-5), d = abs(fract(c + 0.5) - 0.5);
+  return (1.0 - smoothstep(wPx * 0.5 * fw, (wPx * 0.5 + 1.0) * fw, d)) * (1.0 - smoothstep(0.12, 0.3, fw)); }
+`;
+/** a toon material with procedural ink: "strata" (canyon walls, mesas: wavy strata lines, broken minor lines, crack hatching, the rim line),
+ *  "grain" (plateaus, canyon floor: desert grain and speckles). Not cached: each call is its own program. */
+export const illustrated = (kind: "strata" | "mesa" | "grain", color = "#ffffff", vc = true) => {
+  const m = new THREE.MeshToonMaterial({ color: new THREE.Color(color), gradientMap: ramp3(), vertexColors: vc });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    const body = kind === "grain" ? /* glsl */ `
+      { vec2 q = vWP.xz; float fw = length(fwidth(q));
+        // fine grain: a light value noise on the sand
+        diffuseColor.rgb *= 0.95 + 0.09 * ins(q * 2.7) - 0.05 * ins(q * 11.0) * (1.0 - smoothstep(0.03, 0.12, fw));
+        // speckles: one in ~4 cells is a dark grain, one in ~10 a light one (cells of 0.4 m near, 3 m far)
+        for (int k = 0; k < 2; k++) { float s = k == 0 ? 2.5 : 0.33, sz = k == 0 ? 0.045 : 0.32;
+          vec2 g = q * s, id = floor(g), o = vec2(ihs(id + 3.1), ihs(id + 7.7)) * 0.6 + 0.2; float r = ihs(id), d = length(fract(g) - o) / s;
+          float vis = 1.0 - smoothstep(sz * 0.4, sz * 1.4, fw * 1.2);
+          float dot_ = (1.0 - smoothstep(sz * (0.5 + 0.6 * ihs(id + 1.3)), sz * (0.5 + 0.6 * ihs(id + 1.3)) + fw * 0.8, d)) * vis;
+          if (r > 0.74) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.27, 0.16), dot_ * (k == 0 ? 0.75 : 0.4));
+          else if (r < 0.1 && k == 0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.93, 0.8), dot_ * 0.7); } }` : /* glsl */ `
+      { float y = vWP.y, al = ${kind === "mesa" ? "vWP.x * 0.7 + vWP.z * 0.7" : "vWP.z"};
+        float major = inkLine((y + 1.2 * sin(al * 0.045) + 0.7 * ins(vec2(al * 0.05, y * 0.1))) / 4.3, 2.2);
+        float mc = (y + 0.5 * sin(al * 0.11 + 1.7) + 0.35 * ins(vec2(al * 0.2, y * 0.3))) / 1.075;
+        float minor = inkLine(mc, 1.2) * step(0.42, ins(vec2(al * 0.35, floor(mc) * 1.7)));
+        float cc = al * 0.55 + 0.9 * ins(vec2(y * 0.12, al * 0.04));
+        float crack = inkLine(cc, 1.1) * step(0.7, ins(vec2(floor(cc) * 2.3, y * 0.16)));
+        float rim = ${kind === "mesa" ? "0.0" : "(1.0 - smoothstep(2.0, 3.2, abs(y) / max(fwidth(y), 1e-5)))"};
+        float ink = max(max(major, rim), max(minor * 0.75, crack * 0.6));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.08, 0.05), ink * 0.85);
+        diffuseColor.rgb *= 0.96 + 0.08 * ins(vec2(al, y) * 1.3); }`;
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;\n" + GLSL_INK)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + body);
+  };
+  m.customProgramCacheKey = () => "illustrated-" + kind;
+  return m;
+};

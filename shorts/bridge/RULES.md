@@ -12,10 +12,12 @@ where the brief says nothing. **Where the brief and the kit disagree, the brief 
 4. **`audio/harrison.mp3.mp3` is never touched.**
 
 ## 2. The hook (0.0-2.5 s)
-5. **f0 looks straight down through the 6-inch gap at the end of the teal bridge into the gorge** (the river shows through the slot),
-   then the lens cranes up and back over the abutment to the Rookie two steps from the joint, who turns to camera with a smirk and points at the gap; all inside 0-55 f.
-   *(checks `HOOK`: the slot is in frame at f0 and the camera looks down ≥ 60°; the Rookie faces the camera by f26 and the point
-   gesture strikes by f32)*
+5. **f0 is an elevated 3/4 bird's-eye over the end of the teal bridge** (user's reference after Stop 4): the teal deck and its
+   girder fascia, the clear open half-foot gap at the cliff edge (the concrete ledge's vertical curb face with its yellow stripe, the
+   dark drop and the canyon below), and the Rookie standing on the deck end looking at the gap; then a slow push-in while he turns
+   to camera with a smirk and points at the gap; all inside 0-55 f.
+   *(checks `HOOK`: f0 looks 25-60° down; the gap is in frame and ≥ 16 px across at 1080 wide where the Rookie stands; the Rookie,
+   head and feet, is in frame looking at the gap (≤ 20°); he faces the camera by f26 and the point gesture strikes by f32)*
 
 ## 3. The set (built complete, once)
 6. **Sunlit striped red-orange desert canyon** with flat-topped mesas on the horizon, a bright turquoise river far below, drifting
@@ -45,8 +47,8 @@ where the brief says nothing. **Where the brief and the kit disagree, the brief 
     gesture in `GESTURES` the hand moves back before the strike, overshoots, then settles ≥ 5 f)*
 13. **Dynamic face shadow on turns:** the face's light is recomputed every frame from the sun, the head position and the head's real
     turn (`faceLight()`), so the shade crescent moves across the face when the head turns. *(check `FACE LIGHT`)*
-14. **Proper Z-offset, zero sinking:** planted feet sit on the real floor (`floorAt()`: deck 0, the jagged plates +3 cm, the rival deck's
-    hump) and never go under it; hands that touch something touch it within 1 cm and never 3 mm inside. *(checks `FEET`, `TOUCH`)*
+14. **Proper Z-offset, zero sinking:** planted feet sit on the real floor (`floorAt()`: deck 0, the jagged plates +3 cm, the cliff ledge and the
+    roads +2 cm, the rival deck's hump) and never go under it; hands that touch something touch it within 1 cm and never 3 mm inside. *(checks `FEET`, `TOUCH`)*
 15. **Continuous micro-motion: nobody frozen more than 12 frames.** Breathing + head drift move every on-screen head every frame.
     *(check `ALIVE`: no actor's head stays within 1 mm for > 12 consecutive frames)*
 16. **Bright frames under 35 % near-white** (L* > 95). *(measured on every keyframe by `tools/sheet.py`; the line prints PASS/FAIL)*
@@ -55,6 +57,19 @@ where the brief says nothing. **Where the brief and the kit disagree, the brief 
 18. **No burned-in voiceover captions in the final video** (the user adds their own in CapCut): the final render is the
     `BridgeNoCaptions` composition. Kept: the two speech bubbles, the SILENT and 0 IN GAP badges, and every 3D sign and BA-DUMP! pop.
 19. **S23 (f1575-1650): closer and lower on the RED minivan braking right in front of the buckled orange deck.**
+
+21. **Visual upgrades after Stop 4 (user's list, no rebuild):**
+    - the hook of rule 5;
+    - **no z-fighting at the seam:** a solid concrete cliff ledge (x 22.0-22.9 m, top +2 cm) with a clean vertical curb face exactly
+      at the rim; the roads start where a deck or the ledge ends (no surface overlaps another) and sit 2 cm above the decks with a
+      polygon offset; the camera's near plane follows the shot (3 cm only for macros, up to 30 cm), so far surfaces keep apart;
+    - no cross struts floating over the orange truss's roadway; the hard hats sit on top of the head card (raised, and drawn in
+      front of the face layer from any angle, so high cameras do not slide the hat over the face);
+    - the March/May/June food (donut, hot dog, chip) at 1.8x, resting ON TOP of the jagged plates across the slot;
+    - illustrated surfaces: ink strata, broken minor strata, crack hatching and a rim line on the canyon walls and mesas; desert
+      grain and speckles on the plateaus and canyon floor; white wavy ripple strokes drifting on the river;
+    - thick comic ink: heavier inverted-hull outlines on bridges, abutments, ledge, mesas and props, plus a full-screen ink pass
+      (`inkpass.tsx`: depth silhouettes and hard creases, ~5 px at 1080x1920 within 10 m) that also outlines the kit characters.
 
 20. **Final audio = `audio/ bridge.mp3` itself**, muxed onto the rendered picture as AAC. The word clock was measured on
     `voice_en.wav`, which `voice_prep.py` made by trimming the mp3's 93 ms of leading silence. So the mp3 starts 0.093 s in, with

@@ -44,6 +44,8 @@ export const gap = (F: number) => {
 export const deckEnd = (F: number) => XE - gap(F);
 export const slotX = (F: number) => XE - gap(F) / 2;
 /** the jagged plates: slapped down f498-506, then the teeth zip shut along the joint from z = +4.6 to −4.6 between f540 and f563 */
+/** the March/May/June food: 1.8× size, resting ON TOP of the plates (plate top y = 0.03 m), centred on the slot at z 0.6133 · y = centre height (m) */
+export const FOOD = { scale: 1.8, donutY: 0.03 + 0.017 * 1.8, hotdogY: 0.03 + 0.017 * 1.8, chipY: 0.03 + 0.0105 * 1.8 + 0.002, top: [0.03 + 0.0315 * 1.8, 0.03 + 0.0335 * 1.8, 0.03 + 0.012 * 1.8] as const };
 export const PLATES = { slap: 498, zip0: 540, zip1: 563, tooth: 0.3, depth: 0.13, plateW: 0.55 };
 /** 0 = not there, 1 = in place: the plate segment at z (the zipper runs from +z to −z) */
 export const plateIn = (F: number, z: number) => { if (F < PLATES.slap) return 0; const u = (TEAL.z1 - z) / (TEAL.z1 - TEAL.z0);
@@ -114,16 +116,16 @@ const shake = (F: number, f0: number, n: number, amp: number) => F < f0 || F > f
 
 /** `inserts`: hard cuts INSIDE a shot (an insert angle on the same words), declared so the camera check counts them as cuts */
 export type ShotDef = { f0: number; id: string; words: string; cam: (F: number) => Shot; inserts?: number[] };
+/** the opening frame (rule 5): elevated 3/4 bird's-eye, ~30° down */
+export const HOOK_CAM = { pos: [21.66, 3.35, -6.95] as V3n, target: [21.84, 0.0, -2.5] as V3n, fov: 62 };
 export const SHOTS: ShotDef[] = [
   // the hook: f0 the lens hangs 22 cm over the half-foot slot and looks straight DOWN through it, past the 12 cm steel lip, along the sheer cliff
   // onto the river 48 m below; it tilts up and backs off east over the abutment to find the rookie two steps from the joint: he turns to
   // camera with a smirk and points at the gap at his feet (one continuous move, no cut)
-  { f0: 0, id: "S01", words: "This rookie's span misses the cliff", cam: (F) => {
-      const down = move(F, 0, 30, { pos: [21.965, 0.22, -3.2], target: [21.86, -10, -3.45], fov: 84 }, { pos: [21.97, 0.3, -3.15], target: [21.86, -10, -3.42], fov: 84 }, 0, 0.001);
-      const up = move(F, 14, 55, { pos: [22.6, 0.6, -2.45], target: [21.45, 0.62, -3.4], fov: 87.7 }, { pos: [22.4, 0.52, -2.5], target: [21.45, 0.58, -3.42], fov: 82 }, 0, 0.004);
-      const tp = ramp(F, 8, 26), slotPt: V3n = [21.8, -0.6, -3.4];
-      const target = F < 18 ? lerp3(down.target, slotPt, ramp(F, 8, 18)) : lerp3(slotPt, up.target, ramp(F, 18, 32));
-      return { pos: lerp3(down.pos, up.pos, tp), target, fov: lerp(down.fov, up.fov, tp), roll: 0 }; } },
+  // the hook: an elevated 3/4 bird's-eye from the north-east, from the north end of the slot — the teal deck and its girder fascia, the open
+  // half-foot gap at the cliff edge (curb face, yellow stripe, the drop below), the rookie on the deck end looking at it; a slow push-in
+  { f0: 0, id: "S01", words: "This rookie's span misses the cliff", cam: (F) => move(F, 0, 55,
+      { pos: HOOK_CAM.pos, target: HOOK_CAM.target, fov: HOOK_CAM.fov }, { pos: [21.62, 2.85, -6.25], target: [21.8, 0.2, -2.7], fov: 58 }, 0, 0.004) },
   // macro: the tape measure across the slot, the river far down through it
   { f0: 55, id: "S02", words: "by half a foot.", cam: (F) => move(F, 55, 109,
       { pos: [21.985, 0.34, -2.5], target: [21.87, -10, -2.95], fov: 80 }, { pos: [21.98, 0.27, -2.55], target: [21.87, -10, -2.95], fov: 76 }, 0, 0.001) },

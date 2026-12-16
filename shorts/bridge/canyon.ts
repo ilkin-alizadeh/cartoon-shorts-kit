@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { staticFile } from "remotion";
 import { mountLight, palette, setSky } from "../../kit/light";
-import { toon, PAL, fbm, hash, vnoise, signTex, signMat, FONT } from "./mats";
+import { toon, illustrated, PAL, fbm, hash, vnoise, signTex, signMat, FONT } from "./mats";
 import { Builder } from "../../kit/builder";
 import { inkOutline } from "../../kit/ink";
 import { GORGE, wallX, RIVAL, TEAL, sheer, riverCX } from "./layout";
@@ -77,6 +77,13 @@ float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(
 void main(){ vec2 p = vec2(vP.x * 0.9, vP.y * 0.12 - uT * 0.55); float s = n(p * vec2(1.0, 1.0)) * 0.6 + n(p * 2.3 + 7.0) * 0.4;
   float edge = smoothstep(${(GORGE.riverHalf - 1.6).toFixed(2)}, ${GORGE.riverHalf.toFixed(2)}, abs(vP.x - 15.2 * exp(-pow((vP.y + 6.0) / 36.0, 2.0))));
   vec3 c = mix(vec3(0.06, 0.72, 0.76), vec3(0.18, 0.86, 0.84), s); c = mix(c, vec3(0.95, 0.98, 0.95), smoothstep(0.72, 0.8, s) * 0.85 + edge * 0.7);
+  // white ripple strokes: wavy dashes along the flow (two sizes, so they read from the rim and from close), drifting downstream
+  for (int k = 0; k < 2; k++) { float sx = k == 0 ? 0.55 : 1.7, sy = k == 0 ? 0.11 : 0.34, fl = k == 0 ? 0.6 : 1.1;
+    float lc = vP.x * sx + 0.45 * sin(vP.y * sy * 3.0 - uT * 2.2 + float(k) * 1.7) + 0.2 * n(vec2(vP.y * 0.05, float(k)));
+    float fw = max(fwidth(lc), 1e-5), d = abs(fract(lc) - 0.5);
+    float stroke = (1.0 - smoothstep(0.7 * fw, 1.9 * fw, d)) * (1.0 - smoothstep(0.12, 0.3, fw));
+    float dash = smoothstep(0.55, 0.62, n(vec2(floor(lc) * 3.7 + float(k) * 11.0, vP.y * sy - uT * fl)));
+    c = mix(c, vec3(1.0), stroke * dash * 0.9); }
   gl_FragColor = vec4(c, 1.0);
 #include <colorspace_fragment>
 #include <fog_fragment>
@@ -127,13 +134,14 @@ export const mountCanyon = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   const P = palette("#f4e6cc", PAL.teal, "#ffb050");
   const light = mountLight(scene, gl, P, { sun: [SUN_DIR.x, SUN_DIR.y, SUN_DIR.z], strength: 3.0, fill: 1.35, warm: "#fff0d8", soft: 1.4, map: 4096, skyCol: "#b8d4ff", groundCol: "#f0b884" });
   scene.fog = new THREE.Fog(new THREE.Color("#f4dcc0"), 160, 1500);
-  const rock = toon("#ffffff", { vc: true });
+  // illustrated surfaces (mats.ts): ink strata, crack hatching and the rim line on the walls; desert grain and speckles on the plateaus and floor
+  const rock = illustrated("strata"), sand = illustrated("grain");
   for (const s of [1, -1] as const) {
     const w = new THREE.Mesh(wallGeo(s), rock); w.receiveShadow = true; w.castShadow = true; root.add(w);
-    const p = new THREE.Mesh(plateauGeo(s), rock); p.receiveShadow = true; root.add(p);
+    const p = new THREE.Mesh(plateauGeo(s), sand); p.receiveShadow = true; root.add(p);
   }
   // the canyon floor: sand banks and the river
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 700, 8, 60), toon("#e7b07a")); floor.rotation.x = -Math.PI / 2; floor.position.y = GORGE.riverY - 0.6; floor.receiveShadow = true; root.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 700, 8, 60), illustrated("grain", "#e7b07a", false)); floor.rotation.x = -Math.PI / 2; floor.position.y = GORGE.riverY - 0.6; floor.receiveShadow = true; root.add(floor);
   // the river: a ribbon that follows riverCX(z) (it bends against the east cliff under the bridges)
   const rp: number[] = [], ri: number[] = []; for (let i = 0; i <= 140; i++) { const z = -350 + 5 * i, c = riverCX(z); rp.push(c - GORGE.riverHalf, 0, z, c + GORGE.riverHalf, 0, z); if (i) { const a = 2 * i - 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
   const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals();
@@ -147,10 +155,10 @@ export const mountCanyon = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
     else { const c = riverCX(z), bx = c + side * (GORGE.riverHalf + 1.2 + 1.5 * hash(i, 6)); if (bx > wallX(GORGE.riverY) + (GORGE.rim - wallX(GORGE.riverY)) * sheer(z) - 1) continue; b.position.set(bx, GORGE.riverY, z); }
     b.castShadow = b.receiveShadow = true; root.add(b); }
   // mesas on the horizon (both ways along the gorge and beyond the plateaus)
-  const mesaMat = toon("#ffffff", { vc: true });
+  const mesaMat = illustrated("mesa");
   const MESAS: [number, number, number, number][] = [[-150, -420, 70, 120], [130, -480, 90, 140], [-330, -300, 110, 150], [330, -260, 80, 130], [10, -760, 150, 190], [-430, 110, 90, 140],
     [400, 220, 110, 150], [-200, 520, 80, 130], [240, 560, 120, 160], [-620, -560, 160, 200], [620, -520, 150, 180], [-60, 900, 170, 200], [560, 640, 110, 160], [-560, 520, 120, 170]];
-  MESAS.forEach(([x, z, r, h], i) => { const m = new THREE.Mesh(mesaGeo(r, h, i + 1), mesaMat); m.position.set(x, -40, z); root.add(m); });
+  MESAS.forEach(([x, z, r, h], i) => { const m = new THREE.Mesh(mesaGeo(r, h, i + 1), mesaMat); m.position.set(x, -40, z); root.add(m); inkOutline(m, { width: 0.6, min: 2.2, max: 4.5 }); });
   // sky dome and the HDRI only as environment light
   const sm = skyMat(), sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 24), sm); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   sm.uniforms.uS.value.copy(SUN_DIR);
@@ -159,9 +167,18 @@ export const mountCanyon = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   const conc = toon(PAL.concrete), concD = toon("#b9aa92");
   for (const s of [1, -1]) for (const zc of [0, RIVAL.z]) {
     const half = zc === 0 ? TEAL.z1 + 0.6 : RIVAL.half + 0.6, a = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.4, 2 * half), conc);
-    a.position.set(s * (GORGE.rim + 2.25), -1.75, zc); a.castShadow = a.receiveShadow = true; a.userData.abutment = true; root.add(a);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 2 * half + 0.1), concD); cap.position.set(s * (GORGE.rim + 0.15), -0.3, zc); root.add(cap);
+    a.position.set(s * (GORGE.rim + 2.25), -1.75, zc); a.castShadow = a.receiveShadow = true; a.userData.abutment = true; root.add(a); inkOutline(a, { width: 0.05, min: 2.2, max: 6 });
+    if (!(s > 0 && zc === 0)) { const cap = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 2 * half + 0.1), concD); cap.position.set(s * (GORGE.rim + 0.15), -0.3, zc); root.add(cap); }
   }
+  // THE CLIFF LEDGE (east rim, teal side): a solid concrete approach slab with a clean vertical curb face exactly at the rim (x = XE).
+  // Its top (y +0.02) sits 2 cm above the teal deck's asphalt (y 0) and nothing overlaps it, so the seam at the gap never z-fights;
+  // a yellow safety stripe runs along the curb face, and the face drops straight onto the abutment below (one wall, no coplanar overlap).
+  const LEDGE = { x0: GORGE.rim, x1: GORGE.rim + 0.9, top: 0.02, bot: -0.05, half: TEAL.z1 + 0.6 };
+  const ledge = new THREE.Mesh(new THREE.BoxGeometry(LEDGE.x1 - LEDGE.x0, LEDGE.top - LEDGE.bot, 2 * LEDGE.half), toon("#e2d6c2"));
+  ledge.position.set((LEDGE.x0 + LEDGE.x1) / 2, (LEDGE.top + LEDGE.bot) / 2, 0); ledge.castShadow = ledge.receiveShadow = true; ledge.userData.abutment = true; root.add(ledge); inkOutline(ledge, { width: 0.03, min: 2.2, max: 6 });
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2 * LEDGE.half, 0.04), toon("#ffd23a", { e: 0.2 })); stripe.rotation.y = -Math.PI / 2; stripe.position.set(LEDGE.x0 - 0.002, LEDGE.top - 0.025, 0); root.add(stripe);
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(2 * LEDGE.half, 1.2), new THREE.MeshBasicMaterial({ color: "#3b2a33" })); shade.rotation.y = -Math.PI / 2; shade.position.set(LEDGE.x0 - 0.002, -0.045 - 0.6, 0); root.add(shade);   // the curb face below the stripe, in its own shadow: the gap reads as a dark drop
+  const nosing = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.008, 2 * LEDGE.half), toon("#8e8a86")); nosing.position.set(LEDGE.x0 + 0.03, LEDGE.top + 0.004, 0); root.add(nosing);
   const roads = new THREE.Group(); root.add(roads); buildRoads(roads); dress(root);
   return { root, light, scene, sky: sm,
     load: async () => { await setSky(scene, gl, staticFile("sky/kloppenheim_06_puresky_2k.hdr"), light.sunDir, { env: 0.35, bg: 1, blur: 0, envCap: 3 }); scene.background = null; },
@@ -175,12 +192,15 @@ export const mountCanyon = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
 
 /** the two roads on each plateau: asphalt with a yellow centre line and white edges, running out to the horizon */
 function buildRoads(g: THREE.Group) {
-  const asph = toon("#525466"), yel = toon("#ffd23a", { e: 0.25 }), wht = toon("#f4f1ea", { e: 0.2 });
+  // the roads START where the bridge or the ledge ENDS (no overlap with any deck), their top at y +0.02 (4 cm above the plateau, 2 cm above
+  // the decks) and pulled forward in depth, so asphalt, plateau and decks never fight for the same pixels
+  const off = (m: THREE.Material) => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m; };
+  const asph = off(toon("#525466")), yel = off(toon("#ffd23a", { e: 0.25 })), wht = off(toon("#f4f1ea", { e: 0.2 }));
   for (const s of [1, -1]) for (const zc of [0, RIVAL.z]) {
-    const len = 600, x0 = s * (GORGE.rim + len / 2 - 0.02);
-    const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 8.6), asph); r.position.set(x0, -0.03, zc); r.receiveShadow = true; g.add(r);
-    for (const dz of [-4.0, 4.0]) { const e = new THREE.Mesh(new THREE.BoxGeometry(len, 0.02, 0.16), wht); e.position.set(x0, 0.02, zc + dz); g.add(e); }
-    for (let i = 0; i < 120; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, 0.16), yel); d.position.set(s * (GORGE.rim + 3 + i * 5), 0.02, zc); g.add(d); }
+    const start = GORGE.rim + (s > 0 && zc === 0 ? 0.9 : 0.6), len = 600, x0 = s * (start + len / 2);
+    const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 8.6), asph); r.position.set(x0, -0.02, zc); r.receiveShadow = true; g.add(r);
+    for (const dz of [-4.0, 4.0]) { const e = new THREE.Mesh(new THREE.BoxGeometry(len, 0.016, 0.16), wht); e.position.set(x0, 0.028, zc + dz); g.add(e); }
+    for (let i = 0; i < 120; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, 0.16), yel); d.position.set(s * (GORGE.rim + 3 + i * 5), 0.028, zc); g.add(d); }
   }
 }
 
@@ -204,7 +224,7 @@ function dress(root: THREE.Group) {
     for (let j = 0; j < 3; j++) B.box(1.0, 0.8, 0.05, toon("#9fd0ff", { e: 0.3 }), x - 2.2 + j * 2.2, 2.0, z + 1.31, 0.02); B.box(0.9, 1.9, 0.05, toon("#3b3d48"), x + 2.9, 1.35, z + 1.31, 0.02);
     for (const dx of [-2.5, 2.5]) B.cyl(0.4, 0.3, toon("#25232c"), x + dx, 0.4, z + 1.2, [Math.PI / 2, 0, 0], 12); };
   trailer(38, 11.5, "#17a6b8"); trailer(40, RIVAL.z - 10, "#e8482a");
-  const g = B.done(); root.add(g); inkOutline(g, { width: 0.02, min: 1.2, max: 3 });
+  const g = B.done(); root.add(g); inkOutline(g, { width: 0.035, min: 2.0, max: 5 });
   // trailer signs (emissive, readable)
   const s1 = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.8), signMat(signTex(840, 160, (q, w, h) => { q.fillStyle = "#ffffff"; q.fillRect(0, 0, w, h); q.fillStyle = "#0d6f86"; q.font = `bold 96px ${FONT}`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText("ROOKIE CREW", w / 2, h / 2 + 4); })));
   s1.position.set(38, 3.5, 11.5 + 1.32); root.add(s1);

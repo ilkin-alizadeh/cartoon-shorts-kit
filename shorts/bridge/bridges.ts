@@ -10,7 +10,7 @@ import { inkOutline } from "../../kit/ink";
 import { toon, glow, signTex, signMat, FONT, PAL } from "./mats";
 import { XE, TEAL, HALF_FOOT, gap, PLATES, plateIn, RIVAL, rivalDeckY, humpH, BOLT_POP, boltGlow, RIBBON_X, RIBBON_CUT, ramp, clamp } from "./layout";
 
-const inkAll = (g: THREE.Object3D, w = 0.03, max = 6) => inkOutline(g, { width: w, min: 1.6, max });
+const inkAll = (g: THREE.Object3D, w = 0.05, max = 10) => inkOutline(g, { width: w, min: 2.6, max });   // thick comic-book line
 
 // ======================= TEAL ARCH =======================
 /** tooth edge: 0 → 1 → 0 over one tooth along z */
@@ -62,13 +62,13 @@ export function buildTeal() {
   for (let x = -xs + 2; x < xs - 1; x += 3.6) { const y = rib(x); A.box(0.3, 0.35, 6.0, TD, x, y, 0, 0.02); }   // struts between the ribs
   for (let x = -xs + 3.8; x < xs - 3; x += 7.2) { const y = rib(x); A.at([x, y, 0], [0, 0, 0], 1, () => { A.box(0.18, 0.18, 7.4, ST, 0, 0, 0, 0, [0, 0.68, 0]); A.box(0.18, 0.18, 7.4, ST, 0, 0, 0, 0, [0, -0.68, 0]); }); }
   const arch = A.done(); root.add(arch);
-  inkAll(deck); inkAll(arch, 0.05, 5);
+  inkAll(deck); inkAll(arch, 0.08, 8);
   // the jagged plates: deck-side segments (ride with the deck) and cliff-side segments (fixed); each segment its own mesh for the zip
   const PM = toon("#8fa2b4"), segs: { m: THREE.Mesh; side: -1 | 1; zc: number }[] = [];
   for (let i = 0; i < NSEG; i++) { const z0 = TEAL.z0 + i * SEG_TEETH * TOOTH_P;
     const d = new THREE.Mesh(plateSeg(z0, -1, x1), PM); deck.add(d); segs.push({ m: d, side: -1, zc: z0 + TOOTH_P });
     const c = new THREE.Mesh(plateSeg(z0, 1, XE), PM); root.add(c); segs.push({ m: c, side: 1, zc: z0 + TOOTH_P });
-    inkOutline(d, { width: 0.008, min: 1.2, max: 3 }); inkOutline(c, { width: 0.008, min: 1.2, max: 3 }); }
+    inkOutline(d, { width: 0.012, min: 1.6, max: 4 }); inkOutline(c, { width: 0.012, min: 1.6, max: 4 }); }
   // diamond tread dots on the plates (read as steel at macro range)
   const tread = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.008, 0.016), toon("#b6c6d4"), NSEG * 2 * 18); let ti = 0; const M = new THREE.Matrix4(), Q = new THREE.Quaternion();
   const treads: { side: -1 | 1; zc: number; p: THREE.Vector3; r: number }[] = [];
@@ -105,7 +105,7 @@ export function buildRival() {
     for (let i = 1; i < P; i++) { const x = xa + i * pl; member([x, 0.3, z], [x, H, z], 0.3, 0.3, O); }
     for (let i = 1; i < P - 1; i++) { const x = xa + i * pl; if (i % 2) member([x, 0.3, z], [x + pl, H, z], 0.3, 0.3, O); else member([x, H, z], [x + pl, 0.3, z], 0.3, 0.3, O); }
   }
-  for (let i = 1; i < P; i++) { const x = xa + i * pl; member([x, H, -h + 0.25], [x, H, h - 0.25], 0.26, 0.26, OD); }
+  // (no cross struts over the roadway: the trusses stand on their own — nothing floats above the deck)
   // low rails along the curbs
   for (const z of [-h + 0.75, h - 0.75]) { member([x0, 0.12, z], [x1, 0.12, z], 0.24, 0.3, OD); }
   const steel = B.done(); root.add(steel);
@@ -130,7 +130,7 @@ export function buildRival() {
   const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 12), ribbonM); bow.position.set(RIBBON_X, 1.0, 0); bow.rotation.y = Math.PI / 2; root.add(bow);
   const SB = new Builder(); for (const z of [-h + 0.75, h - 0.75]) { SB.cyl(0.05, 1.05, toon("#d9b54a"), RIBBON_X, 0.52, z); SB.cyl(0.22, 0.05, toon("#3b3d48"), RIBBON_X, 0.02, z); }
   const stanch = SB.done(); root.add(stanch);
-  inkAll(steel); plates.forEach((p) => inkAll(p, 0.01, 3)); bolts.forEach((b) => inkAll(b, 0.006, 2)); inkAll(stanch, 0.01, 3); inkAll(pivotL, 0.006, 2); inkAll(pivotR, 0.006, 2);
+  inkAll(steel); plates.forEach((p) => inkAll(p, 0.016, 4)); bolts.forEach((b) => inkAll(b, 0.01, 3)); inkAll(stanch, 0.016, 4); inkAll(pivotL, 0.01, 3); inkAll(pivotR, 0.01, 3);
   // the deformable meshes: everything merged in `steel` + the brand board + the banner
   const bend: { g: THREE.BufferGeometry; base: Float32Array }[] = [];
   steel.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && !me.userData.isInk) { const p = me.geometry.attributes.position as THREE.BufferAttribute; bend.push({ g: me.geometry, base: new Float32Array(p.array as Float32Array) }); me.frustumCulled = false; } });

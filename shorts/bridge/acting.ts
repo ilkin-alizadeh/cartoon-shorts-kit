@@ -6,7 +6,7 @@ import { local, DIM, solvePose, type Pose3, type V3, type Face, type Foot } from
 import { stepWalk, blinkAt, faceChange, talk, ramp, mix, mix3, type StepPlan } from "../../kit/character/motion";
 import * as THREE from "three";
 import { ROOKIE, ROOKIE_SMUG, ROOKIE_GRIN, ROOKIE_SHRUG, FOREMAN, FOREMAN_DOUBT, FOREMAN_JOY, FOREMAN_SHOCK, FLAWLESS, FLAWLESS_SWEAT, FLAWLESS_DOOM, WORKER, WORKER_YELP, type CastMember } from "./cast";
-import { D_SCALE, XE, TEAL, PLATES, deckEnd, slotX, gap, camAt, SHOTS, RIBBON_X, RIBBON_CUT, BOLT_POP, RIVAL, rivalDeckY, humpH } from "./layout";
+import { D_SCALE, FOOD, XE, TEAL, PLATES, deckEnd, slotX, gap, camAt, SHOTS, RIBBON_X, RIBBON_CUT, BOLT_POP, RIVAL, rivalDeckY, humpH } from "./layout";
 import { WORDS } from "./words";
 import type { Hands } from "./world";
 
@@ -27,6 +27,8 @@ const mixA = (a: number, b: number, t: number) => a + wrap(b - a) * t;
 export const floorAt = (x: number, z: number, F: number) => {
   if (z > TEAL.z0 && z < TEAL.z1 && F >= PLATES.slap && x > deckEnd(F) - 0.55 && x < XE + 0.55) return 0.03;
   if (Math.abs(z - RIVAL.z) < RIVAL.half && Math.abs(x) < XE) return rivalDeckY(x, F);
+  if (x >= XE && x <= XE + 0.9 && Math.abs(z) < TEAL.z1 + 0.6) return 0.02;                                  // the cliff ledge (canyon.ts)
+  if (Math.abs(x) > XE + 0.6 && (Math.abs(z) < 4.3 || Math.abs(z - RIVAL.z) < 4.3)) return 0.02;              // the roads
   return 0;
 };
 
@@ -76,20 +78,23 @@ const withBlink = (fc: Face, f: number, seed: number, extra: number[] = []): Fac
 const REST_R: V3 = [0.5, 0.32, 0.12], REST_L: V3 = [-0.5, 0.32, 0.12];
 
 // ======================= THE ROOKIE =======================
-const R1: XZ = DM([21.4, -3.45]), R2: XZ = DM([21.38, -1.3]), R3: XZ = DM([21.22, 3.86]), R4: XZ = DM([20.6, -2.8]), R5: XZ = DM([20.55, -1.95]), R6: XZ = DM([20.92, -0.6]), R7: XZ = DM([21.0, -3.95]);
+/** where the rookie looks at f0 (m): the gap, just in front of him */
+export const HOOK_LOOK: XZ = [21.95, -3.9];
+const R1: XZ = DM([21.56, -3.45]), R2: XZ = DM([21.38, -1.3]), R3: XZ = DM([21.22, 3.86]), R4: XZ = DM([20.6, -2.8]), R5: XZ = DM([20.55, -1.95]), R6: XZ = DM([20.92, -0.6]), R7: XZ = DM([21.0, -3.95]);
 const SLAP = fromM([21.47, 0.03 + HAND_R + 0.001, 4.12]);
 G("rookie", "point at the gap", 27); G("rookie", "tap temple (deliberately)", 112); G("rookie", "shrug", 466); G("rookie", "slap the plate", 498); G("rookie", "thumbs up", 566);
 G("rookie", "shrug at the empty bridge", 880); G("rookie", "show half a foot", 1758); G("rookie", "point at the deck", 1729); G("rookie", "wave at the traffic", 1880); G("rookie", "fist pump", 1925);
 export function rookiePose(f: number): Pose3 {
   const seed = 1;
-  if (f < 358) {   // R1 · the hook: looking down the bridge, turns to camera, points at the gap; taps his temple on "Deliberately"
-    const tc = faceCam(R1, "S01"), turn = mixA(-Math.PI / 2 + 0.3, tc, ramp(f, 14, 26)), ht = mixA(-Math.PI / 2 + 0.3, tc, ramp(f, 10, 20));
-    let handR: V3 = REST_R;
-    const handL = beat3(f, 27, [-0.5, 0.36, 0.2], [-0.45, 0.85, 0.15], [-1.0, 0.3, 0.55], 100);
-    if (f >= 100) handR = beat3(f, 112, REST_R, [0.6, 0.5, 0.2], [0.42, 1.62, 0.32], 134);
-    const point = ramp(f, 27, 32) * (1 - ramp(f, 100, 106));
+  if (f < 358) {   // R1 · the hook: looking at the gap, turns to camera, points at the gap; taps his temple on "Deliberately"
+    // f0-12: stands at the deck end LOOKING AT THE GAP (body 3/4 to the lens, head turned to the slot and tipped down), then turns to camera
+    const tc = mixA(faceCam(R1, "S01"), faceCam(R1, "S03"), ramp(f, 100, 109)), gapDir = towards(R1, DM(HOOK_LOOK)), turn = mixA(mixA(gapDir, tc, 0.45), tc, ramp(f, 14, 26)), ht = mixA(gapDir, tc, ramp(f, 10, 20));
+    // the RIGHT hand points at the gap (it is on the gap's side of the frame), then taps the temple on "Deliberately"
+    const handR = f < 105 ? beat3(f, 27, REST_R, [0.45, 0.85, 0.15], [1.0, 0.3, 0.55], 96, 0.12, 9) : beat3(f, 112, REST_R, [0.6, 0.5, 0.2], [0.42, 1.62, 0.32], 134);
+    const handL: V3 = REST_L;
+    const point = ramp(f, 27, 32) * (1 - ramp(f, 96, 104));
     const face = withBlink(faceChange(ROOKIE.face, ROOKIE_SMUG, ramp(f, 18, 26)), f, seed, [118]);
-    return body({ at: R1, turn, F: f, seed, head: { turn: ht + (f > 112 && f < 134 ? 0.15 : 0), tilt: f > 108 && f < 134 ? -0.12 : 0.05 * ramp(f, 20, 30) }, lean: [0, 0.04 * point],
+    return body({ at: R1, turn, F: f, seed, head: { turn: ht + (f > 112 && f < 134 ? 0.15 : 0), tilt: f > 108 && f < 134 ? -0.12 : 0.05 * ramp(f, 20, 30) - 0.14 * (1 - ramp(f, 10, 18)) }, lean: [0, 0.04 * point],
       handR, handL, face, weight: 1 });
   }
   if (f < 498) {   // R2 · listens with arms crossed; shrugs on "shrugs"
@@ -167,7 +172,7 @@ export function foremanPose(f: number): Pose3 {
     return body({ at: F1, turn, F: f, seed, head: { turn: turn + (f < 420 ? -0.5 : 0), tilt: f > 420 && f < 446 ? 0.1 : 0 }, handR, handL: [-0.42, 0.42, -0.05], face, elbowL: local([0, 0, 0], turn, -1, 0, -0.2) });
   }
   if (f < 1121) {   // F2 · crouched at the joint: stands the donut, the hot dog, the chip in the slot (his fingers on it)
-    const turn = towards(F2, DM([slotX(f), 0.6133])) + 0.2, foodAt = (f: number): V3 => fromM([slotX(f) - 0.02, 0.07, 0.6133 + 0.04]);
+    const turn = towards(F2, DM([slotX(f), 0.6133])) + 0.2, foodAt = (f: number): V3 => fromM([slotX(f) - 0.03, FOOD.top[f < 1016 ? 0 : f < 1062 ? 1 : 2] + HAND_R * 0.9, 0.6133 + 0.05]);
     const t0 = f < 1016 ? 990 : f < 1062 ? 1032 : 1078, at = foodAt(f), up = (k: number): V3 => [at[0] - 0.3 * k, at[1] + 0.5 * k, at[2] + 0.2 * k];
     const handR = beat3(f, t0, up(0.5), up(0.8), at, 1e9, 0.04);
     const face = withBlink(faceChange(FOREMAN_DOUBT, FOREMAN_JOY, ramp(f, 1074, 1084)), f, seed);
@@ -187,7 +192,9 @@ export function foremanPose(f: number): Pose3 {
   const fly = ramp(f, 1446, 1451), hat = ramp(f, 1458, 1466);
   const face = withBlink(faceChange(FOREMAN.face, FOREMAN_SHOCK, ramp(f, 1444, 1452)), f, seed);
   const p = body({ at: [w.hips[0], w.hips[2]], turn, F: f, seed, lean: [-0.12 * (1 - fly), 0], head: { turn: turn + 0.9 * ramp(f, 1446, 1456), tilt: 0.08 * fly }, handR: [0, 0, 0], handL: [0, 0, 0], abs: { R: true, L: true }, face });
-  if (f < 1404 + 4 * 10.6) { p.hips = w.hips; p.footR = w.footR; p.footL = w.footL; }
+  if (f < 1404 + 4 * 10.6) { const lift = toD(0.02);   // the walk is on the road / cliff ledge, 2 cm above the deck level (canyon.ts)
+    const up2 = (q: V3): V3 => [q[0], q[1] + lift, q[2]];
+    p.hips = up2(w.hips); p.footR = { ...w.footR, p: up2(w.footR.p) }; p.footL = { ...w.footL, p: up2(w.footL.p) }; }
   const up = (s: number): V3 => local(p.hips, turn, s * 0.62, 1.5, 0.25), top = (s: number): V3 => local(p.hips, turn, s * 0.22, 2.62, 0.1);
   p.handR = mix3(mix3(grip(-1), up(1), fly), top(1), hat) as V3; p.handL = mix3(mix3(grip(1), up(-1), fly), top(-1), hat) as V3;
   return p;
@@ -266,7 +273,7 @@ export const handsAt = (F: number): Hands => {
   const h: Hands = {};
   if (F >= 280 && F < 337) h.burger = { pos: toM(jointsOf(foremanPose, F).handR) };
   if (F >= 1726 && F < 1821) { const j = jointsOf(rookiePose, F); const show = ramp(F, 1752, 1758) * (1 - ramp(F, 1786, 1792)); if (show > 0.5) { const p = toM(j.handL); h.tape = { pos: [p[0], p[1], p[2]], yaw: -rookiePose(F).turn - Math.PI / 2 }; } }
-  if (F >= 1404 && F < 1486) h.barrow = { pos: [barrowAxleX(F), 0, 1.35], yaw: Math.PI };
+  if (F >= 1404 && F < 1486) h.barrow = { pos: [barrowAxleX(F), 0.02, 1.35], yaw: Math.PI };
   if (F >= 587 && F < 694) { const p = toM(jointsOf(flawlessPose, F).handR); h.scissors = { pos: [p[0] + 0.12, p[1], p[2]], yaw: 0, open: F < RIBBON_CUT ? ramp(F, 640, 648) : 1 - ramp(F, RIBBON_CUT, RIBBON_CUT + 3) }; }
   if (F >= 587 && F < 640) { const p = toM(jointsOf(workerPose, F).handR); h.wrench = { pos: p, yaw: F * 0.18 }; }
   return h;
