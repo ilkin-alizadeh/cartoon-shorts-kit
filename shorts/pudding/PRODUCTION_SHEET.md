@@ -38,3 +38,9 @@ Shot plan = the user's 20 beats in order, synced proportionally to the voice. Ke
 - Frame limits (RULES §7): no black, white or frozen frame, 0 unplanned pops (luma 0.38-0.86, median 0.64).
 - `flaw_scan.py` with `flaw_meta.json` (cuts + the camera sweeps as `planned`): 288 local events, 25 above 0.3, all reviewed as intended motion (S03 gesture strike 1.16, the S04 poof and jet shadow, the S01 tremble, steps, the tumbling cup pile, the S12 throb lines, confetti). The sweeps themselves were checked by eye: smooth, no strobing.
 - Contact sheet: `final/contact_every_30f.jpg`.
+
+## Re-delivery (quality upgrade)
+- Fixes: rigid head (pivots only at the neck), cards tilt toward high cameras (max 0.35 rad), 2048x1024 globe for S18, 2048 face canvas, dpr 1.5, antialias, ACES tone mapping (with a saturation gain to keep the colours bright), 2048 PCF soft shadows. Hair cap pitched to at most 15° from the camera and clipped inside the head's ink circle (`maskHead`).
+- `npm run check:pudding`: 11/11 PASS before the render. Render: 82 min at concurrency 3 (about 9 s per frame).
+- `final/pudding_final.mp4`: 1080x1920, 30 fps, 1540 frames (decoded count), 51.333 s, H.264 crf 16 + AAC 192k, 91.7 MB. No black or frozen frames (blackdetect, freezedetect); luma avg 106-209 of 255.
+- Stills from the final video: `keyframes/final_S10_cashier_f745.jpg`, `keyframes/final_S15_volunteers_f1128.jpg`; contact sheet `final/contact_every_30f.jpg`.
