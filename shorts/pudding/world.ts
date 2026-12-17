@@ -36,7 +36,7 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   const takeoff = jet(0.12, "#ff3a5a"); scene.add(takeoff);
   const poof = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), toon("#ffffff")); m.castShadow = false; scene.add(m); return m; });
   const lastBox = boxInstances(1); lastBox.set(0, new THREE.Matrix4()); lastBox.done(); scene.add(lastBox.g);
-  const stack = boxInstances(3); for (let i = 0; i < 3; i++) stack.set(i, M4(V(0, BOX.h * i, 0))); stack.done(); scene.add(stack.g);
+  const stack = boxInstances(2); for (let i = 0; i < 2; i++) stack.set(i, M4(V(0, BOX.h * i, 0))); stack.done(); scene.add(stack.g);
   const paper = taxPaper(); scene.add(paper);
   const sore = Array.from({ length: 2 }, () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), toon("#ff4a4a", { e: 0.25 })); b.castShadow = false; g.add(b);
     for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), toon("#ffd0d0", { e: 0.3 })); d.position.set(0.035 * Math.cos(k * 1.7), 0.03 * Math.sin(k * 2.3), 0.035); g.add(d); } ink(g, 0.004, 3); scene.add(g); return g; });
@@ -113,10 +113,15 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
         st.beltCups.done(); st.beltTex.offset.x = -F * sp * (4 / (BELT.x1 - BELT.x0)); }
       // S08: carts loaded with cartons roll out of every store; S09: the van, packed, the last carton goes in
       if (stage === "fronts") { const fr = S.fronts; let bi = 0;
-        fr.outCarts.forEach((c, i) => { const mid = i === 2; let z: number, x = fr.doors[i] + 0.6;
-          if (mid) { const w = stepWalk(S08_WALK(), F); z = w.hips[2] * 0.5 + 0.95; x = 0.55; } else z = -7.4 + Math.max(0, (t + 20 - ((i * 13) % 30)) * 0.07);
+        fr.outCarts.forEach((c, n) => { const i = Math.floor(n / 5), j = n % 5, mid = i === 3 && j === 2; let z: number, x = fr.doors[i] + 0.6 + (j - 2) * 2.1;
+          if (mid) { const w = stepWalk(S08_WALK(), F); z = w.hips[2] * 0.5 + 0.95; x = 6.6; }
+          else z = Math.min(i === 3 ? -3.2 : 0.6, -7.4 + Math.max(0, (t + 26 - ((i * 13 + j * 7) % 30)) * 0.095));
           c.g.position.set(x, 0, z); c.g.rotation.y = -Math.PI / 2;
-          for (let k = 0; k < 6; k++) fr.outBoxes.set(bi++, M4(R(x + 0.11 * ((k % 2) * 2 - 1), c.floorY + BOX.h * (Math.floor(k / 2) + 0.5) - 0.0, z + (k % 2 ? 0.12 : -0.12)), Math.PI / 2 + 0.1 * hash(k, i), 0.62)); });
+          // six cartons in the basket and three heaped on top, a little askew
+          for (let k = 0; k < 9; k++) { if (mid && k === 8) { fr.outBoxes.set(bi++, null); continue; }   // his heap stays below his chin
+            const top = k >= 6, sd = k === 6 ? -1 : k === 7 ? 1 : 0, col = k % 2, lay = k === 8 ? 4 : top ? 3 : Math.floor(k / 2);
+            const bx = top ? x + 0.1 * sd : x + 0.11 * (col * 2 - 1), bz = top ? z + 0.13 * sd : z + (col ? 0.12 : -0.12);
+            fr.outBoxes.set(bi++, M4(R(bx, c.floorY + BOX.h * 0.62 * (lay + 0.5) + (top ? 0.02 : 0), bz), Math.PI / 2 + 0.25 * (hash(k, n) - 0.5), 0.62)); } });
         fr.outBoxes.done();
         const v = fr.van, inT = shot === "S09" ? t : 99, push = ramp(inT, 28, 44);
         v.cargo.forEach((p, k) => fr.vanBoxes.set(k, M4(R(20 + p.x, p.y, 4.2 + p.z), 0.04 * (hash(k) - 0.5))));

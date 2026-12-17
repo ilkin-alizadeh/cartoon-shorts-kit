@@ -28,3 +28,4 @@ Shot plan = the user's 20 beats in order, synced proportionally to the voice. Ke
 
 ## Stop log
 - **Stop 3 (Set Still)**: rigs, props, lighting, ink and lens built; 20 mid-shot keyframes rendered at 540x960; `npm run check:pudding` 11/11 PASS; `tools/sheet.py` near-white PASS. Waiting for the user's approval before the full render.
+- **Stop 3 notes (user: "Fix three weak shots")**: S08 is now a fast wipe along the storefronts with five loaded carts rolling out of every store, landing on David pushing his cart out of a door (`arrive` 0.7: the glide lands at 70 % of the shot, then creeps). S13: the charity truck and center moved into the window's view, David to its left side. S14: David and the volunteer stand 1 m apart and the stack (two cartons) passes at waist height, beside their faces. Sheet `keyframes/fixes_S08_S13_S14.jpg`.

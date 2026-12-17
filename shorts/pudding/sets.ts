@@ -206,11 +206,12 @@ export const buildFronts = () => {
   for (const x of [-38, -18, 6, 30, 42]) { const t = tree(5, "#4cc43a", x); t.position.set(x, 0, -6.2 + (x > 0 ? 0 : 0)); t.position.z = 24; root.add(t); }
   for (const x of [-24, -6, 18, 36]) { const p = new THREE.Group(); p.position.set(x, 0, 8); root.add(p); cylAt(p, 0.08, 0.1, 6, "#3a4a6a", 0, 3, 0, 10); boxAt(p, 1.2, 0.18, 0.4, "#3a4a6a", 0.5, 6, 0, 0.03); mesh(new THREE.BoxGeometry(0.6, 0.05, 0.3), glow("#fff6c0", 1.05), 0.7, 5.9, 0, p); ink(p, 0.02, 4); }
   // parked cars (bright) for life in the lot
-  const carCol = ["#ff4d6d", "#ffd23a", "#3ac2ff", "#7ad13a", "#a04ad6"]; [[-22, 2.6], [-15.8, 2.6], [-3, 2.6], [9.6, 2.5], [29, 2.5]].forEach(([x, z], i) => { const c = new THREE.Group(); c.position.set(x, 0, z); root.add(c);
+  const carCol = ["#ff4d6d", "#ffd23a", "#3ac2ff", "#7ad13a", "#a04ad6"]; [[-24, 9.6], [-12.5, 9.6], [-1.5, 9.6], [9.6, 2.5], [29, 2.5]].forEach(([x, z], i) => { const c = new THREE.Group(); c.position.set(x, 0, z); root.add(c);
     boxAt(c, 1.8, 0.7, 4.2, carCol[i], 0, 0.6, 0, 0.12); boxAt(c, 1.6, 0.6, 2.2, toon("#a8e6ff", { e: 0.3 }), 0, 1.2, -0.2, 0.15); for (const s of [-1, 1]) for (const zz of [-1.3, 1.3]) wheel(0.34, 0.24, c, s * 0.85, 0.34, zz); ink(c, 0.02, 5); });
   // the carts that roll out of each door (S08), each loaded with cartons
-  const outCarts = doors.map(() => { const c = shoppingCart(); root.add(c.g); return c; });
-  const outBoxes = boxInstances(doors.length * 6); root.add(outBoxes.g);
+  // five loaded carts roll out of every store (S08); the middle one of store 3 is David's
+  const outCarts = doors.flatMap(() => [0, 1, 2, 3, 4].map(() => { const c = shoppingCart(); root.add(c.g); return c; }));
+  const outBoxes = boxInstances(outCarts.length * 9); root.add(outBoxes.g);
   // the minivan (S09), rear towards +z, and the boxes in it
   const van = minivan("#ff8a1f"); van.g.position.set(20, 0, 4.2); root.add(van.g);
   const vanBoxes = boxInstances(van.cargo.length + 4); root.add(vanBoxes.g);
@@ -256,8 +257,8 @@ export const buildLiving = () => {
   for (let k = 0; k < 18; k++) bm.push(...towerMatrices(-3.3 + (k % 6) * 0.45, -1.4 + Math.floor(k / 6) * 0.35, 1, 30 + k, 0.55, 0.1 * k));
   const bx = boxInstances(bm.length); bm.forEach((m, k) => bx.set(k, m)); bx.done(); root.add(bx.g);
   // outside the window: the street, the charity truck parked across it and the charity centre behind
-  const truck = charityTruck(); truck.position.set(2.2, 0, -13); truck.rotation.y = Math.PI / 2; root.add(truck);
-  const cc = new THREE.Group(); cc.position.set(2, 0, -22); root.add(cc); boxAt(cc, 18, 5.5, 6, "#5ad6c0", 0, 2.75, 0, 0.05); boxAt(cc, 18.4, 0.5, 6.3, "#ffffff", 0, 5.6, 0, 0.04);
+  const truck = charityTruck(); truck.position.set(8.6, 0, -13); truck.rotation.y = Math.PI / 2; root.add(truck);
+  const cc = new THREE.Group(); cc.position.set(10, 0, -22); root.add(cc); boxAt(cc, 18, 5.5, 6, "#5ad6c0", 0, 2.75, 0, 0.05); boxAt(cc, 18.4, 0.5, 6.3, "#ffffff", 0, 5.6, 0, 0.04);
   const hs = new THREE.Shape(); hs.moveTo(0, -0.9); hs.bezierCurveTo(-1.8, 0.2, -0.9, 1.5, 0, 0.6); hs.bezierCurveTo(0.9, 1.5, 1.8, 0.2, 0, -0.9);
   mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.4, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08 }), toon("#ff3a5a"), 0, 4.0, 3.0, cc); boxAt(cc, 2.4, 2.8, 0.06, toon("#c8f0ff", { e: 0.3 }), 0, 1.4, 3.03, 0.01);
   ink(cc, 0.04, 5, 1.8);

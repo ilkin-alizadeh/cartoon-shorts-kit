@@ -64,13 +64,13 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
 // ======================= the marks (stage-local metres) =======================
 export const MARK = {
-  S01: at("drive", 0, 0), S02: at("kitchen", 0, 0), S05: at("store", 0, 0), S11: at("living", 0, -0.05), S13: at("living", 1.55, -2.3),
-  S14d: at("charity", -0.95, 0.1), S14v1: at("charity", 0.95, 0.1), S14v2: at("charity", 2.45, -1.2),
+  S01: at("drive", 0, 0), S02: at("kitchen", 0, 0), S05: at("store", 0, 0), S11: at("living", 0, -0.05), S13: at("living", 1.12, -2.3),
+  S14d: at("charity", -0.5, 0.35), S14v1: at("charity", 0.5, 0.0), S14v2: at("charity", 1.25, -1.6),
   S15v: [at("charity", 7.25, -1.02), at("charity", 8.0, -1.02), at("charity", 8.75, -1.02)] as XZ[], S16d: at("charity", 16.0, 0), S16v: [at("charity", 15.0, -3.2), at("charity", 17.3, -3.6), at("charity", 13.9, -4.2)] as XZ[],
   S09: at("fronts", 21.12, 7.12), S10: at("store", 24.05, -0.55), S20: at("cinema", 0.3, -24.1),
 };
 /** where the box he reads is (S02-S03), world m: between his hands */
-export const S08_WALK = (): StepPlan => ({ f0: SHOT_F0[7] + 4, origin: at("fronts", 0.55, -6.3), heading: 0, L: 0.62, width: 0.18, steps: 7, height: 1.19, drop: 0.08 });
+export const S08_WALK = (): StepPlan => ({ f0: SHOT_F0[7] + 4, origin: at("fronts", 6.6, -6.3), heading: 0, L: 0.62, width: 0.18, steps: 7, height: 1.19, drop: 0.08 });
 const S08_CART = { dz: 0.95 };   // the cart runs ahead of him, metres in +z
 /** S09: the last box goes from his hands into the top slot of the cargo */
 export const S09_SLOT: [number, number, number] = [20.0 + 0.66, 0.625 + BOX.h * 3.5, 6.5 - 0.3];
@@ -138,15 +138,15 @@ export function davidPose(F: number): Pose3 {
     return body({ at: MARK.S11, turn, F, seed, seated: true, hipsY: 0.95, lean: [0, -0.04], head: { turn: turn + 0.06 * Math.sin(t * 0.35), tilt: 0.1 * Math.sin(t * 0.5) * (1 - blow) }, handR, handL, face });
   }
   if (id === "S13") {   // at the window: looks out, then turns to camera with the idea smile
-    const out = towards(MARK.S13, at("living", 2.4, -12)), turn = mixA(out, faceCam(MARK.S13, "S13"), 0.25 + 0.35 * ramp(t, 34, 46)), ht = mixA(out, faceCam(MARK.S13, "S13"), ramp(t, 30, 40));
+    const out = towards(MARK.S13, at("living", 8.8, -12)), turn = mixA(out, faceCam(MARK.S13, "S13"), 0.25 + 0.35 * ramp(t, 34, 46)), ht = mixA(out, faceCam(MARK.S13, "S13"), ramp(t, 30, 40));
     const face = withBlink(faceChange(DAVID_FOCUS, DAVID_IDEA, ramp(t, 32, 42)), F, seed);
     return body({ at: MARK.S13, turn, F, seed, head: { turn: ht, tilt: 0.06 }, handR: beat3(t, 40, REST_R, [0.45, 0.5, 0.2], [0.42, 1.55, 0.4], 66), handL: [-0.4, 0.95, 0.5], face, weight: -1 });
   }
   if (id === "S14") {   // hands the stack of cartons to the volunteer
     const turn = mixA(towards(MARK.S14d, MARK.S14v1), faceCam(MARK.S14d, "S14"), 0.6), give = ramp(t, 24, 40);
-    const st = stackAt(F), off = toD(BOX.w / 2 + 0.015);
-    const handR: V3 = give < 1 ? [st[0] + off, st[1] + 0.05, st[2]] : bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, 0.55, 0.8, 0.2), handL: V3 = give < 1 ? [st[0] - off, st[1] + 0.05, st[2]] : beat3(t, 46, bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.5, 0.3, 0.1), bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.6, 0.6, 0.1), bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.6, 1.9, 0.2));
-    return body({ at: MARK.S14d, turn, F, seed, lean: [0.08 * give * (1 - ramp(t, 40, 50)), 0], head: { turn: faceCam(MARK.S14d, "S14"), tilt: 0.05 }, handR, handL, abs: { R: true, L: true }, face: withBlink(DAVID_PROUD, F, seed) });
+    const st = stackAt(F), off = toD(BOX.w / 2 + 0.015), y = st[1] + toD(0.08), let_ = give >= 0.55;
+    const handR: V3 = !let_ ? [st[0] - off, y, st[2]] : bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, 0.55, 0.8, 0.2), handL: V3 = !let_ ? [st[0] + off, y, st[2]] : beat3(t, 46, bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.5, 0.3, 0.1), bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.6, 0.6, 0.1), bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.6, 1.9, 0.2));
+    return body({ at: MARK.S14d, turn, F, seed, lean: [0.1 * Math.sin(Math.PI * give), 0], head: { turn: faceCam(MARK.S14d, "S14"), tilt: 0.05 }, handR, handL, abs: { R: true, L: true }, face: withBlink(DAVID_PROUD, F, seed) });
   }
   if (id === "S16") {   // the paper lands in his hand
     const turn = faceCam(MARK.S16d, "S16", 0.25), catchK = ramp(t, 34, 42);
@@ -172,8 +172,8 @@ export function davidPose(F: number): Pose3 {
 /** S16: where the paper rests in his palm (stage-local m) and its fall from above */
 export const PAPER_REST: [number, number, number] = [16.25, 1.12, 0.32];
 /** S14: the carton stack (centre of the bottom carton, D): with David, then in the volunteer's hands */
-export const stackAt = (F: number): V3 => { const { t } = shotT("S14", F), give = ramp(t, 24, 40), a = atV("charity", [-0.35, 0.98, 0.35]), b = atV("charity", [0.4, 1.0, 0.35]);
-  const p = mix3(a, b, give) as V3; p[1] += 0.25 * Math.sin(Math.PI * give) + 0.02 * Math.sin(F * 0.3); return p; };
+export const stackAt = (F: number): V3 => { const { t } = shotT("S14", F), give = ramp(t, 24, 40), a = atV("charity", [-0.28, 0.56, 0.6]), b = atV("charity", [0.36, 0.56, 0.28]);
+  const p = mix3(a, b, give) as V3; p[1] += toD(0.07 * Math.sin(Math.PI * give) + 0.012 * Math.sin(F * 0.3)); return p; };
 
 // ======================= CASHIER (S10) =======================
 G("cashier", "hands up: shock", SHOT_F0[9] + 10);
@@ -189,9 +189,9 @@ const volFace = [VOL1.face, VOL2.face, VOL3.face];
 export function volPose(k: 0 | 1 | 2, F: number): Pose3 {
   const seed = 5 + k * 3, id = SHOTS[shotIndexOf(F)].id, { t } = shotT(id, F);
   if (id === "S14") {
-    if (k === 0) { const turn = mixA(towards(MARK.S14v1, MARK.S14d), faceCam(MARK.S14v1, "S14"), 0.6), st = stackAt(F), off = toD(BOX.w / 2 + 0.015), got = ramp(t, 30, 40);
+    if (k === 0) { const turn = mixA(towards(MARK.S14v1, MARK.S14d), faceCam(MARK.S14v1, "S14"), 0.6), st = stackAt(F), off = toD(BOX.w / 2 + 0.015), got = ramp(t, 14, 26), y = st[1] + toD(0.08);
       const reach: V3 = bodyLocal([MARK.S14v1[0], toD(0.6), MARK.S14v1[1]], turn, 0.5, 0.75, 0.7);
-      const handR: V3 = mix3(reach, [st[0] + off, st[1] + 0.05, st[2]], got) as V3, handL: V3 = mix3(bodyLocal([MARK.S14v1[0], toD(0.6), MARK.S14v1[1]], turn, -0.5, 0.75, 0.7), [st[0] - off, st[1] + 0.05, st[2]], got) as V3;
+      const handR: V3 = mix3(reach, [st[0] - off, y, st[2]], got) as V3, handL: V3 = mix3(bodyLocal([MARK.S14v1[0], toD(0.6), MARK.S14v1[1]], turn, -0.5, 0.75, 0.7), [st[0] + off, y, st[2]], got) as V3;
       return body({ at: MARK.S14v1, turn, F, seed, head: { turn: faceCam(MARK.S14v1, "S14"), tilt: -0.06 }, handR, handL, abs: { R: true, L: true }, face: withBlink(faceChange(VOL1.face, VOL_CHEER, ramp(t, 40, 48)), F, seed) }); }
     const turn = faceCam(MARK.S14v2, "S14"), wave = Math.sin(t * 0.45);
     return body({ at: MARK.S14v2, turn, F, seed, head: { turn, tilt: 0.08 * wave }, handR: beat3(t, 8, REST_R, [0.4, 0.6, 0.1], [0.55 + 0.15 * wave, 1.8, 0.2]), handL: [-0.4, 0.4, 0.2], face: withBlink(VOL_CHEER, F, seed) });

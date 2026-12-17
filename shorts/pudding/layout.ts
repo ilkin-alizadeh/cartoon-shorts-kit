@@ -57,13 +57,14 @@ export const SCREEN = { z: -14, w: 12, h: 6.75, y: 4.4 };
 export type Shot = { pos: V3n; target: V3n; fov: number; roll: number };
 type Key = { pos: V3n; target: V3n; fov: number; roll?: number };
 /** one continuous glide from a to b over the whole shot: 45 % linear + 55 % smootherstep, so it never stops (no still frames) */
-const move = (s: StageId, a: Key, b: Key) => (F: number, f0: number, f1: number): Shot => {
-  const u = clamp((F - f0) / (f1 - f0)), e = 0.45 * u + 0.55 * glide(u);
+// arrive < 1: the glide covers 96 % of the path by that fraction of the shot, then creeps the last 4 % (a wipe that lands on a subject)
+const move = (s: StageId, a: Key, b: Key, arrive = 1) => (F: number, f0: number, f1: number): Shot => {
+  const u = clamp((F - f0) / (f1 - f0)), v = clamp(u / arrive), e0 = 0.45 * v + 0.55 * glide(v), e = arrive < 1 ? (u < arrive ? 0.96 * e0 : 0.96 + 0.04 * (u - arrive) / (1 - arrive)) : e0;
   return { pos: W(s, lerp3(a.pos, b.pos, e)), target: W(s, lerp3(a.target, b.target, e)), fov: lerp(a.fov, b.fov, e), roll: lerp(a.roll ?? 0, b.roll ?? 0, e) };
 };
 export type ShotType = "CU" | "MS" | "FS" | "WS" | "EWS" | "INSERT";
 export type ShotDef = { id: string; stage: StageId; type: ShotType; beat: string; cam: (F: number, f0: number, f1: number) => Shot };
-const S = (id: string, stage: StageId, type: ShotType, beat: string, a: Key, b: Key): ShotDef => ({ id, stage, type, beat, cam: move(stage, a, b) });
+const S = (id: string, stage: StageId, type: ShotType, beat: string, a: Key, b: Key, arrive = 1): ShotDef => ({ id, stage, type, beat, cam: move(stage, a, b, arrive) });
 
 export const SHOTS: ShotDef[] = [
   S("S01", "drive", "CU", "Shock hook: David wide-eyed to camera among towering pudding stacks, holding one cup up",
@@ -81,7 +82,7 @@ export const SHOTS: ShotDef[] = [
   S("S07", "store", "MS", "Clearing shelves: David sweeps rows of cups off the shelf into carts",
     { pos: [10.9, 1.32, 3.3], target: [11.7, 1.02, -0.3], fov: 56, roll: -2 }, { pos: [13.3, 1.32, 3.0], target: [13.0, 1.02, -0.3], fov: 56, roll: 2 }),
   S("S08", "fronts", "WS", "Ten stores: fast wipe along sunny storefronts as full carts roll out",
-    { pos: [-10, 1.75, 4.2], target: [-9.2, 1.9, -7], fov: 58 }, { pos: [10, 1.75, 4.2], target: [9.2, 1.9, -7], fov: 58 }),
+    { pos: [-21, 1.75, 3.6], target: [-19, 1.25, -6], fov: 56 }, { pos: [6.3, 1.5, -0.3], target: [6.6, 1.1, -5.0], fov: 56 }, 0.7),
   S("S09", "fronts", "FS", "Stuffing the minivan: packed to the roof, the last box barely fits",
     { pos: [24.2, 1.55, 12.4], target: [20.8, 1.2, 6.9], fov: 50 }, { pos: [23.5, 1.5, 11.5], target: [20.8, 1.25, 6.9], fov: 50 }),
   S("S10", "store", "MS", "Shocked cashier: jaw dropped as an endless river of cups rolls down the belt",
@@ -91,9 +92,9 @@ export const SHOTS: ShotDef[] = [
   S("S12", "living", "CU", "Blistered fingers: David winces and blows on red, sore fingertips",
     { pos: [0.34, 1.26, 1.5], target: [0.0, 1.12, 0], fov: 46, roll: -1.5 }, { pos: [0.2, 1.27, 1.2], target: [0.0, 1.16, 0], fov: 46, roll: 1.5 }),
   S("S13", "living", "FS", "Charity idea: David at the sunny window sees the charity truck and smiles",
-    { pos: [-0.7, 1.45, 2.2], target: [1.6, 1.3, -2.6], fov: 52 }, { pos: [-0.25, 1.42, 1.55], target: [1.7, 1.34, -2.6], fov: 52 }),
+    { pos: [-0.7, 1.45, 2.2], target: [1.7, 1.3, -2.6], fov: 52 }, { pos: [-0.3, 1.42, 1.5], target: [1.8, 1.32, -2.6], fov: 52 }),
   S("S14", "charity", "FS", "Donating: David hands stacks of boxes to cheerful volunteers",
-    { pos: [0.35, 1.5, 5.4], target: [0.1, 1.08, 0], fov: 52 }, { pos: [0.0, 1.46, 4.5], target: [0.1, 1.1, 0], fov: 52 }),
+    { pos: [0.4, 1.36, 3.7], target: [0.02, 0.95, 0.2], fov: 54 }, { pos: [0.12, 1.33, 3.05], target: [0.02, 0.97, 0.2], fov: 54 }),
   S("S15", "charity", "FS", "Volunteers peel barcodes happily at a sunny picnic table",
     { pos: [7.7, 1.6, 3.7], target: [8.0, 0.95, -0.4], fov: 55 }, { pos: [8.3, 1.52, 3.05], target: [8.0, 0.97, -0.4], fov: 55 }),
   S("S16", "charity", "INSERT", "Tax break: a green paper with a gold check lands in David's hand, volunteers wave",
