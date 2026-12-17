@@ -1,6 +1,6 @@
 # Ol' Ba-Dump — Word-Locked Production Table
 
-Voice: `audio/ bridge.mp3` (the file name starts with a space), used untouched (tempo 1.000, no pauses cut). The prepared copy is `shorts/bridge/audio/voice_en.wav`: 65.47 s = 1964 frames at 30 fps, 1080×1920.
+Voice: `audio/ bridge.mp3` (the file name starts with a space), used untouched (tempo 1.000, no pauses cut). The prepared copy is `shorts/bridge/audio/voice_en.wav` (not kept in git, 12 MB: regenerate it from the mp3 with `audio/voice_prep.py`, `shorts/bridge/RULES.md` rule 1; the final MP4 is not kept in git either): 65.47 s = 1964 frames at 30 fps, 1080×1920.
 Word clock: `words.ts`, aligned with faster-whisper and mapped one-to-one onto the 141 words of `script.txt`. Every frame below is the frame where that word starts.
 Shots: 27 (S01–S27), plus 1 insert angle inside S06 (the burger macro at f318), so 27 cuts. **Final video: no burned-in captions** (the user adds them in CapCut); the bubbles, badges, signs and BA-DUMP! pops stay. Cuts land on word onsets. The longest shot is 110 f (3.7 s), under the 4 s limit.
 

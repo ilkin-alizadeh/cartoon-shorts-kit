@@ -27,14 +27,21 @@ const onAt = (who: string, F: number) => spansOf(who).some(([a, b]) => F >= a &&
 
 // ---------------- FORMAT (rules 1, 3) ----------------
 {
-  const wav = fs.readFileSync("shorts/bridge/audio/voice_en.wav"); let off = 12, rate = 0, bps = 0, ch = 0, bytes = 0;
-  while (off < wav.length - 8) { const id = wav.toString("ascii", off, off + 4), n = wav.readUInt32LE(off + 4);
-    if (id === "fmt ") { ch = wav.readUInt16LE(off + 10); rate = wav.readUInt32LE(off + 12); bps = wav.readUInt16LE(off + 22); }
-    if (id === "data") { bytes = n; break; } off += 8 + n + (n % 2); }
-  const secs = bytes / (rate * ch * (bps / 8)), need = Math.ceil(secs * FPS);
+  // voice_en.wav (12 MB) is not kept in git: when it is present (regenerated with audio/voice_prep.py, rule 1) it is measured;
+  // otherwise the length measured on it before it left the repository is used (48 kHz mono float32, 12 571 048 data bytes)
+  const WAV = "shorts/bridge/audio/voice_en.wav", RECORDED_SECS = 65.47420833333334;
+  let secs = RECORDED_SECS, src = "recorded; wav not in git";
+  if (fs.existsSync(WAV)) {
+    const wav = fs.readFileSync(WAV); let off = 12, rate = 0, bps = 0, ch = 0, bytes = 0;
+    while (off < wav.length - 8) { const id = wav.toString("ascii", off, off + 4), n = wav.readUInt32LE(off + 4);
+      if (id === "fmt ") { ch = wav.readUInt16LE(off + 10); rate = wav.readUInt32LE(off + 12); bps = wav.readUInt16LE(off + 22); }
+      if (id === "data") { bytes = n; break; } off += 8 + n + (n % 2); }
+    secs = bytes / (rate * ch * (bps / 8)); src = "measured";
+  }
+  const need = Math.ceil(secs * FPS);
   const kf = fs.readFileSync("tools/kf.sh", "utf8").includes("--scale=0.5");
   say("FORMAT", WIDTH === 1080 && HEIGHT === 1920 && FPS === 30 && FRAMES >= need && FRAMES - need <= 2 && kf,
-    `${WIDTH}x${HEIGHT} @ ${FPS} fps · voice ${secs.toFixed(2)} s = ${need} f, composition ${FRAMES} f · keyframes at --scale=0.5 (540x960): ${kf ? "yes" : "no"}`);
+    `${WIDTH}x${HEIGHT} @ ${FPS} fps · voice ${secs.toFixed(2)} s (${src}) = ${need} f, composition ${FRAMES} f · keyframes at --scale=0.5 (540x960): ${kf ? "yes" : "no"}`);
 }
 
 // ---------------- WORDS (rule 2) ----------------
