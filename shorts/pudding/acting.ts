@@ -66,7 +66,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const MARK = {
   S01: at("drive", 0, 0), S02: at("kitchen", 0, 0), S05: at("store", 0, 0), S11: at("living", 0, -0.05), S13: at("living", 1.12, -2.3),
   S14d: at("charity", -0.5, 0.35), S14v1: at("charity", 0.5, 0.0), S14v2: at("charity", 1.25, -1.6),
-  S15v: [at("charity", 7.25, -1.02), at("charity", 8.0, -1.02), at("charity", 8.75, -1.02)] as XZ[], S16d: at("charity", 16.0, 0), S16v: [at("charity", 15.0, -3.2), at("charity", 17.3, -3.6), at("charity", 13.9, -4.2)] as XZ[],
+  S15v: [at("charity", 7.25, -1.02), at("charity", 8.0, -1.02), at("charity", 8.75, -1.02)] as XZ[], S16d: at("charity", 10.2, 1.2), S16v: [at("charity", 15.0, -3.2), at("charity", 17.3, -3.6), at("charity", 13.9, -4.2)] as XZ[],
   S09: at("fronts", 21.12, 7.12), S10: at("store", 24.05, -0.55), S20: at("cinema", 0.3, -24.1),
 };
 /** where the box he reads is (S02-S03), world m: between his hands */
@@ -148,9 +148,10 @@ export function davidPose(F: number): Pose3 {
     const handR: V3 = !let_ ? [st[0] - off, y, st[2]] : bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, 0.55, 0.8, 0.2), handL: V3 = !let_ ? [st[0] + off, y, st[2]] : beat3(t, 46, bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.5, 0.3, 0.1), bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.6, 0.6, 0.1), bodyLocal([MARK.S14d[0], toD(0.6), MARK.S14d[1]], turn, -0.6, 1.9, 0.2));
     return body({ at: MARK.S14d, turn, F, seed, lean: [0.1 * Math.sin(Math.PI * give), 0], head: { turn: faceCam(MARK.S14d, "S14"), tilt: 0.05 }, handR, handL, abs: { R: true, L: true }, face: withBlink(DAVID_PROUD, F, seed) });
   }
-  if (id === "S16") {   // the paper lands in his hand
-    const turn = faceCam(MARK.S16d, "S16", 0.25), catchK = ramp(t, 34, 42);
-    const handR = beat3(t, 38, bodyLocal([MARK.S16d[0], toD(0.6), MARK.S16d[1]], turn, 0.45, 0.6, 0.6), bodyLocal([MARK.S16d[0], toD(0.6), MARK.S16d[1]], turn, 0.5, 0.95, 0.75), atV("charity", PAPER_REST));
+  if (id === "S15" || id === "S16") {   // S15: he waits by the picnic table (the swoop of T3 finds him there); S16: the paper lands in his hand
+    const t0 = id === "S15" ? 0 : t;
+    const turn = faceCam(MARK.S16d, "S16", 0.25), catchK = ramp(t0, 34, 42);
+    const handR = beat3(t0, 38, bodyLocal([MARK.S16d[0], toD(0.6), MARK.S16d[1]], turn, 0.45, 0.6, 0.6), bodyLocal([MARK.S16d[0], toD(0.6), MARK.S16d[1]], turn, 0.5, 0.95, 0.75), atV("charity", PAPER_REST));
     return body({ at: MARK.S16d, turn, F, seed, head: { turn: turn - 0.2, tilt: 0.08 }, handR, handL: REST_L, abs: { R: true }, face: withBlink(faceChange(DAVID_IDEA, DAVID_PROUD, catchK), F, seed) });
   }
   // S17: climbs the airplane stairs, confident, one step every 12 frames; looks back at the lens
@@ -170,7 +171,7 @@ export function davidPose(F: number): Pose3 {
     handR: bodyLocal(hips, turn, 0.6, 1.95 + 0.1 * swingA, 0.2), handL: [sx + toD(STAIRS.w / 2 + 0.06) - 0.12, y + 0.35 + 0.05 * swingA, hips[2] - 0.3], face: withBlink(DAVID_PROUD, F, seed) };
 }
 /** S16: where the paper rests in his palm (stage-local m) and its fall from above */
-export const PAPER_REST: [number, number, number] = [16.25, 1.12, 0.32];
+export const PAPER_REST: [number, number, number] = [10.45, 1.12, 1.52];
 /** S14: the carton stack (centre of the bottom carton, D): with David, then in the volunteer's hands */
 export const stackAt = (F: number): V3 => { const { t } = shotT("S14", F), give = ramp(t, 24, 40), a = atV("charity", [-0.28, 0.56, 0.6]), b = atV("charity", [0.36, 0.56, 0.28]);
   const p = mix3(a, b, give) as V3; p[1] += toD(0.07 * Math.sin(Math.PI * give) + 0.012 * Math.sin(F * 0.3)); return p; };
@@ -202,9 +203,9 @@ export function volPose(k: 0 | 1 | 2, F: number): Pose3 {
     return body({ at: p, turn, F, seed, seated: true, hipsY: 0.96, floor: 0, lean: [0, 0.08], head: { turn: turn + 0.15 * Math.sin(t * 0.07 + k), tilt: 0.08 * Math.sin(t * 0.11 + k * 2) }, handR: toss, handL: [-0.28 + 0.04 * j, 0.66 + 0.04 * Math.abs(j), 0.92],
       face: withBlink(k === 1 ? VOL_CHEER : faceChange(volFace[k], VOL_CHEER, ramp(t, 20 + 10 * k, 28 + 10 * k)), F, seed) });
   }
-  // S16: wave from behind
-  const p = MARK.S16v[k], turn = faceCam(p, "S16"), wave = Math.sin(t * 0.5 + k);
-  return body({ at: p, turn, F, seed, head: { turn, tilt: 0.08 * wave }, handR: beat3(t, 6 + 4 * k, REST_R, [0.4, 0.6, 0.1], [0.55 + 0.18 * wave, 1.85, 0.2]), handL: k === 1 ? beat3(t, 10, REST_L, [-0.4, 0.6, 0.1], [-0.55 - 0.18 * wave, 1.85, 0.2]) : REST_L, face: withBlink(VOL_CHEER, F, seed) });
+  // S16: still seated at the picnic table (no jump across the T3 swoop), they wave behind him
+  const p = MARK.S15v[k], turn = faceCam(p, "S16"), wave = Math.sin(t * 0.5 + k);
+  return body({ at: p, turn, F, seed, seated: true, hipsY: 0.96, floor: 0, head: { turn, tilt: 0.08 * wave }, handR: beat3(t, 6 + 4 * k, REST_R, [0.4, 0.6, 0.1], [0.55 + 0.18 * wave, 1.85, 0.2]), handL: k === 1 ? beat3(t, 10, REST_L, [-0.4, 0.6, 0.1], [-0.55 - 0.18 * wave, 1.85, 0.2]) : REST_L, face: withBlink(VOL_CHEER, F, seed) });
 }
 
 // ======================= THE STAR (S19 through the screen, S20) =======================
@@ -225,7 +226,7 @@ const span = (a: string, b = a): [number, number] => [SHOT_F0[SHOTS.findIndex((s
 export type Actor = { id: string; cast: CastMember; span: [number, number]; pose: (f: number) => Pose3; focus?: boolean };
 const A = (cast: CastMember, sp: [number, number], pose: (f: number) => Pose3, id = cast.id): Actor => ({ id, cast, span: sp, pose });
 export const ACTORS: Actor[] = [
-  A(DAVID, span("S01", "S03"), davidPose), A(DAVID, span("S05"), davidPose), A(DAVID, span("S07", "S09"), davidPose), A(DAVID, span("S11", "S14"), davidPose), A(DAVID, span("S16", "S17"), davidPose),
+  A(DAVID, span("S01", "S03"), davidPose), A(DAVID, span("S05"), davidPose), A(DAVID, span("S07", "S09"), davidPose), A(DAVID, span("S11", "S14"), davidPose), A(DAVID, span("S15", "S17"), davidPose),
   A(CASHIER, span("S10"), cashierPose),
   A(VOL1, span("S14", "S16"), (f) => volPose(0, f), "vol1"), A(VOL2, span("S14", "S16"), (f) => volPose(1, f), "vol2"), A(VOL3, span("S15", "S16"), (f) => volPose(2, f), "vol3"),
   A(STAR, span("S19", "S20"), starPose),

@@ -82,7 +82,7 @@ export const SHOTS: ShotDef[] = [
   S("S07", "store", "MS", "Clearing shelves: David sweeps rows of cups off the shelf into carts",
     { pos: [10.9, 1.32, 3.3], target: [11.7, 1.02, -0.3], fov: 56, roll: -2 }, { pos: [13.3, 1.32, 3.0], target: [13.0, 1.02, -0.3], fov: 56, roll: 2 }),
   S("S08", "fronts", "WS", "Ten stores: fast wipe along sunny storefronts as full carts roll out",
-    { pos: [-21, 1.75, 3.6], target: [-19, 1.25, -6], fov: 56 }, { pos: [6.3, 1.5, -0.3], target: [6.6, 1.1, -5.0], fov: 56 }, 0.7),
+    { pos: [-21, 1.75, 3.6], target: [-19, 1.25, -6], fov: 56 }, { pos: [6.3, 1.5, -0.3], target: [6.6, 1.1, -5.0], fov: 56 }, 0.6),
   S("S09", "fronts", "FS", "Stuffing the minivan: packed to the roof, the last box barely fits",
     { pos: [24.2, 1.55, 12.4], target: [20.8, 1.2, 6.9], fov: 50 }, { pos: [23.5, 1.5, 11.5], target: [20.8, 1.25, 6.9], fov: 50 }),
   S("S10", "store", "MS", "Shocked cashier: jaw dropped as an endless river of cups rolls down the belt",
@@ -98,7 +98,7 @@ export const SHOTS: ShotDef[] = [
   S("S15", "charity", "FS", "Volunteers peel barcodes happily at a sunny picnic table",
     { pos: [7.7, 1.6, 3.7], target: [8.0, 0.95, -0.4], fov: 55 }, { pos: [8.3, 1.52, 3.05], target: [8.0, 0.97, -0.4], fov: 55 }),
   S("S16", "charity", "INSERT", "Tax break: a green paper with a gold check lands in David's hand, volunteers wave",
-    { pos: [16.7, 1.36, 1.55], target: [16.2, 1.18, 0.28], fov: 46 }, { pos: [16.55, 1.3, 1.2], target: [16.2, 1.16, 0.28], fov: 46 }),
+    { pos: [11.45, 1.36, 2.65], target: [10.4, 1.18, 1.5], fov: 46 }, { pos: [11.25, 1.3, 2.35], target: [10.4, 1.16, 1.5], fov: 46 }),
   S("S17", "airport", "WS", "Million miles: David climbs the airplane stairs as jets soar overhead",
     { pos: [3.0, 1.5, 6.8], target: [-3.6, 2.4, -2.6], fov: 56 }, { pos: [2.0, 2.1, 5.8], target: [-3.9, 3.0, -3.0], fov: 56 }),
   S("S18", "globe", "WS", "Fly free for life: the jet draws glowing golden routes across a bright 3D globe",
@@ -110,12 +110,60 @@ export const SHOTS: ShotDef[] = [
 ];
 /** proportional sync to the audio: shot i starts at round(i × FRAMES / 20) */
 export const SHOT_F0 = SHOTS.map((_, i) => Math.round((i * FRAMES) / SHOTS.length));
-export const CUTS = SHOT_F0.slice(1);
+
+// ---------- bird's-eye transitions (user note after Stop 3) ----------
+// The camera rises into a high angle (≤ ~70° down: the kit's face decals need the head's up axis to stay off the view axis),
+// glides over the scene, then dives into the next shot's own camera. A key with no `key` is the shot's own camera at that
+// frame, so a transition joins its shots exactly. Inside a transition the cut is gone; S10 → S11 changes place, so it rises
+// to the apex over the belt and match-cuts to the same high angle over the living room, then dives.
+type TKey = { f: number; key?: Key };
+export type Transition = { name: string; stage: StageId; keys: TKey[] };
+const F0 = (id: string) => SHOT_F0[SHOTS.findIndex((s) => s.id === id)];
+export const TRANSITIONS: Transition[] = [
+  { name: "T1 S08→S09: over the lot, over the van trunk, down to David", stage: "fronts", keys: [
+    { f: F0("S08") + 54 },
+    { f: F0("S09") - 2, key: { pos: [14.6, 4.2, 3.3], target: [15.6, 0.4, 0.5], fov: 52 } },     // high over the loaded carts of store 4: neither his old store nor the van in view
+    { f: F0("S09") + 14, key: { pos: [22.2, 5.0, 10.9], target: [20.9, 1.0, 7.5], fov: 52 } },   // high behind the van, looking down into the packed trunk (from straight above the open hatch hides it)
+    { f: F0("S09") + 32 } ] },
+  { name: "T2a S10: up from the checkout belt", stage: "store", keys: [
+    { f: F0("S10") + 50 },
+    { f: F0("S11") - 1, key: { pos: [22.95, 4.1, 1.7], target: [23.3, 0.86, -0.1], fov: 54 } } ] },
+  { name: "T2b S11: the living-room floor from above, down onto David", stage: "living", keys: [
+    { f: F0("S11"), key: { pos: [-0.35, 5.1, 2.25], target: [-0.05, 0.6, 0.45], fov: 54 } },
+    { f: F0("S11") + 16, key: { pos: [-1.0, 3.2, 3.5], target: [0.0, 0.85, 0.2], fov: 55 } },
+    { f: F0("S11") + 32 } ] },
+  { name: "T3 S14→S16: over the yard, over the picnic table, swoop to the paper", stage: "charity", keys: [
+    { f: F0("S14") + 50 },
+    { f: F0("S15") - 1, key: { pos: [3.1, 5.2, 2.9], target: [3.9, 0.4, -0.9], fov: 52 } },     // over the donated cartons: neither group in view
+    { f: F0("S15") + 20, key: { pos: [7.7, 4.5, 1.7], target: [7.9, 0.7, -0.3], fov: 52 } },     // the picnic table, top-down, peeling
+    { f: F0("S15") + 50, key: { pos: [8.4, 4.4, 1.5], target: [8.2, 0.7, -0.4], fov: 52 } },
+    { f: F0("S16") - 4, key: { pos: [10.6, 4.3, 4.0], target: [9.9, 0.7, 1.0], fov: 50 } },      // the end of the table and David waiting beside it
+    { f: F0("S16") + 28 } ] },
+];
+/** a cut is kept unless a transition runs across it */
+export const CUTS = SHOT_F0.slice(1).filter((f) => !TRANSITIONS.some((t) => f > t.keys[0].f && f <= t.keys[t.keys.length - 1].f));
 export const shotIndex = (F: number) => { let i = 0; while (i + 1 < SHOTS.length && F >= SHOT_F0[i + 1]) i++; return i; };
 export const shotEnd = (i: number) => (SHOT_F0[i + 1] ?? FRAMES) - 1;
 export const shotAt = (F: number) => SHOTS[shotIndex(F)];
 export const stageAt = (F: number): StageId => shotAt(F).stage;
-export const camAt = (F: number): Shot => { const i = shotIndex(F); return SHOTS[i].cam(F, SHOT_F0[i], shotEnd(i)); };
+/** the shot's own camera (its two-key glide) */
+export const ownCamAt = (F: number): Shot => { const i = shotIndex(F); return SHOTS[i].cam(F, SHOT_F0[i], shotEnd(i)); };
+// uniform Catmull-Rom through the keys (ends doubled), parameter s(F) a monotone cubic through (f_i, i) with zero slope at both
+// ends: the camera starts and lands at rest and its speed is continuous through every key
+const cr = (p0: number, p1: number, p2: number, p3: number, u: number) => 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+const transAt = (T: Transition, F: number): Shot | null => {
+  const K = T.keys, n = K.length; if (F < K[0].f || F > K[n - 1].f) return null;
+  const P = K.map((k) => (k.key ? { pos: W(T.stage, k.key.pos), target: W(T.stage, k.key.target), fov: k.key.fov, roll: k.key.roll ?? 0 } : ownCamAt(k.f)));
+  const d = K.slice(1).map((k, i) => 1 / (k.f - K[i].f)), m = K.map((_, i) => (i === 0 || i === n - 1 ? 0 : (d[i - 1] + d[i]) / 2));
+  let i = 0; while (i < n - 2 && F > K[i + 1].f) i++;
+  const h = K[i + 1].f - K[i].f, u = (F - K[i].f) / h, h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
+  const sp = clamp(h00 * i + h10 * h * m[i] + h01 * (i + 1) + h11 * h * m[i + 1], 0, n - 1), j = Math.min(n - 2, Math.floor(sp)), v = sp - j;
+  const q = (g: (p: Shot) => number) => cr(g(P[Math.max(0, j - 1)]), g(P[j]), g(P[j + 1]), g(P[Math.min(n - 1, j + 2)]), v);
+  const v3 = (g: (p: Shot) => V3n): V3n => [q((p) => g(p)[0]), q((p) => g(p)[1]), q((p) => g(p)[2])];
+  return { pos: v3((p) => p.pos), target: v3((p) => p.target), fov: lerp(P[j].fov, P[j + 1].fov, v), roll: lerp(P[j].roll ?? 0, P[j + 1].roll ?? 0, v) };
+};
+export const transitionAt = (F: number) => TRANSITIONS.find((t) => F >= t.keys[0].f && F <= t.keys[t.keys.length - 1].f);
+export const camAt = (F: number): Shot => { const t = transitionAt(F); return (t && transAt(t, F)) || ownCamAt(F); };
 /** frame inside shot `id` (0 at its first frame) and its length */
 export const shotT = (id: string, F: number) => { const i = SHOTS.findIndex((s) => s.id === id); return { t: F - SHOT_F0[i], n: shotEnd(i) - SHOT_F0[i] + 1, f0: SHOT_F0[i] }; };
 export const inShot = (id: string, F: number) => shotAt(F).id === id;

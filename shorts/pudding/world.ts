@@ -8,7 +8,7 @@ import { mountLight, palette, paintedSky } from "../../kit/light";
 import { buildDrive, buildKitchen, buildStore, buildFronts, buildLiving, buildCharity, buildAirport, buildGlobe, buildCinema, ROUTES } from "./sets";
 import { puddingCup, heroBox, lightbulb, twinkle, barcodeLabel, jet, taxPaper, boxInstances, cupInstances, ink } from "./props";
 import { PAL, toon, hash } from "./mats";
-import { STAGE_X, INDOOR, type StageId, stageAt, shotAt, shotT, SUN, MAILBOX, S06_CUP, COIN, BELT, CUP, BOX, ramp, clamp, lerp, sweepX, SHELF, GLOBE } from "./layout";
+import { STAGE_X, INDOOR, type StageId, stageAt, shotAt, shotT, SUN, MAILBOX, S06_CUP, COIN, BELT, CUP, BOX, ramp, clamp, lerp, sweepX, SHELF, GLOBE , SHOT_F0 } from "./layout";
 import { jointsOf, POSES, toM, sweepHand, s07Cart, S09_SLOT, stackAt, PAPER_REST, S08_WALK } from "./acting";
 import { stepWalk } from "../../kit/character/motion";
 
@@ -115,7 +115,7 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
       if (stage === "fronts") { const fr = S.fronts; let bi = 0;
         fr.outCarts.forEach((c, n) => { const i = Math.floor(n / 5), j = n % 5, mid = i === 3 && j === 2; let z: number, x = fr.doors[i] + 0.6 + (j - 2) * 2.1;
           if (mid) { const w = stepWalk(S08_WALK(), F); z = w.hips[2] * 0.5 + 0.95; x = 6.6; }
-          else z = Math.min(i === 3 ? -3.2 : 0.6, -7.4 + Math.max(0, (t + 26 - ((i * 13 + j * 7) % 30)) * 0.095));
+          else z = Math.min(i === 3 ? -3.2 : 0.6, -7.4 + Math.max(0, (F - SHOT_F0[7] + 26 - ((i * 13 + j * 7) % 30)) * 0.095));
           c.g.position.set(x, 0, z); c.g.rotation.y = -Math.PI / 2;
           // six cartons in the basket and three heaped on top, a little askew
           for (let k = 0; k < 9; k++) { if (mid && k === 8) { fr.outBoxes.set(bi++, null); continue; }   // his heap stays below his chin
@@ -133,6 +133,7 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
           if (t > 44) for (let i = 0; i < 3; i++) twk(i, V(X + S09_SLOT[0] + 0.3 * (i - 1), S09_SLOT[1] + 0.25, S09_SLOT[2] + 0.2), 0.06 * (1 - ramp(t, 52, 70)), t * 0.1); }
         fr.vanBoxes.done(); }
       // S11: labels flick off the cups into the pile; S12: red sore fingertips, throbbing, and his breath puffs
+      S.living.ceil.visible = cam.position.y < 2.7;   // dollhouse cutaway for the bird's-eye view
       if (stage === "living") { const lv = S.living;
         for (let k = 0; k < 12; k++) { const tp = (t + k * 6.5) % 26, q = tp / 26, on = shot === "S11"; const a = R(-0.2 + 0.08 * (k % 3), 0.84, 0.78), b = R(0.55 + 0.3 * hash(k), 0.06, 1.3 + 0.15 * hash(k, 2));
           lv.flying.setMatrixAt(k, on ? M4(parab(a, b, q, 0.5), tp * 0.5 + k, 1, tp * 0.7, k) : new THREE.Matrix4().makeScale(0, 0, 0)); }
@@ -151,8 +152,9 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
         if (shot === "S15") basketLabels.forEach((m, k) => { const tp = (t + k * 7) % 34, q = clamp((tp - 20) / 10); m.visible = tp >= 20; const who = k % 3;
           const a = V(X + 7.25 + 0.75 * who + 0.05, 1.08, -0.62), b = V(X + 8.0 + 0.05 * Math.cos(k), 0.92, -0.35 + 0.05 * Math.sin(k)); m.position.copy(parab(a, b, q, 0.35)); m.rotation.set(tp * 0.6, tp * 0.4 + k, k); });
         if (shot === "S16") { paper.visible = true; const fall = clamp(t / 40), rest = V(X + PAPER_REST[0], PAPER_REST[1] + 0.02, PAPER_REST[2]);
-          const top = rest.clone().add(V(-0.25, 1.7, 0.1)); const e = 1 - (1 - fall) * (1 - fall);
-          paper.position.copy(top.clone().lerp(rest, e)).add(V(0.18 * Math.sin(t * 0.32) * (1 - fall), 0, 0.05 * Math.cos(t * 0.32) * (1 - fall)));
+          // it drifts down on the camera's right of his head (never across his face), sliding into his palm at the end
+          const top = rest.clone().add(V(0, 1.7, 0)); const e = 1 - (1 - fall) * (1 - fall), side = 0.5 * (1 - fall * fall);
+          paper.position.copy(top.clone().lerp(rest, e)).add(V(0.76 * side + 0.1 * Math.sin(t * 0.32) * (1 - fall), 0, -0.65 * side + 0.05 * Math.cos(t * 0.32) * (1 - fall)));
           paper.rotation.set(-1.15 * fall + 0.5 * Math.sin(t * 0.3) * (1 - fall), 0.3 + 0.4 * Math.sin(t * 0.2) * (1 - fall), 0.3 * Math.cos(t * 0.3) * (1 - fall));
           if (t >= 38) for (let i = 0; i < 3; i++) twk(i, rest.clone().add(V(0.12 * Math.cos(i * 2.1), 0.14 + 0.06 * i, 0.08)), 0.04 * (0.5 + 0.5 * Math.sin(t * 0.5 + i)) * ramp(t, 38, 44), t * 0.08); }
         ch.balloons.forEach((b, k) => { b.rotation.z = 0.05 * Math.sin(F * 0.05 + k); }); }

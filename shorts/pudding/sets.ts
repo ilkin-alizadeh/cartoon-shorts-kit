@@ -206,7 +206,7 @@ export const buildFronts = () => {
   for (const x of [-38, -18, 6, 30, 42]) { const t = tree(5, "#4cc43a", x); t.position.set(x, 0, -6.2 + (x > 0 ? 0 : 0)); t.position.z = 24; root.add(t); }
   for (const x of [-24, -6, 18, 36]) { const p = new THREE.Group(); p.position.set(x, 0, 8); root.add(p); cylAt(p, 0.08, 0.1, 6, "#3a4a6a", 0, 3, 0, 10); boxAt(p, 1.2, 0.18, 0.4, "#3a4a6a", 0.5, 6, 0, 0.03); mesh(new THREE.BoxGeometry(0.6, 0.05, 0.3), glow("#fff6c0", 1.05), 0.7, 5.9, 0, p); ink(p, 0.02, 4); }
   // parked cars (bright) for life in the lot
-  const carCol = ["#ff4d6d", "#ffd23a", "#3ac2ff", "#7ad13a", "#a04ad6"]; [[-24, 9.6], [-12.5, 9.6], [-1.5, 9.6], [9.6, 2.5], [29, 2.5]].forEach(([x, z], i) => { const c = new THREE.Group(); c.position.set(x, 0, z); root.add(c);
+  const carCol = ["#ff4d6d", "#ffd23a", "#3ac2ff", "#7ad13a", "#a04ad6"]; [[-24, 9.6], [-12.5, 9.6], [-1.5, 9.6], [3.5, 9.6], [29, 2.5]].forEach(([x, z], i) => { const c = new THREE.Group(); c.position.set(x, 0, z); root.add(c);
     boxAt(c, 1.8, 0.7, 4.2, carCol[i], 0, 0.6, 0, 0.12); boxAt(c, 1.6, 0.6, 2.2, toon("#a8e6ff", { e: 0.3 }), 0, 1.2, -0.2, 0.15); for (const s of [-1, 1]) for (const zz of [-1.3, 1.3]) wheel(0.34, 0.24, c, s * 0.85, 0.34, zz); ink(c, 0.02, 5); });
   // the carts that roll out of each door (S08), each loaded with cartons
   // five loaded carts roll out of every store (S08); the middle one of store 3 is David's
@@ -228,7 +228,7 @@ export const buildLiving = () => {
   const H = 2.8, wm = toon("#ffb08a");
   wall(root, 11, H, 0.2, wm, 0, -3.0, [6.4, 8.9, 0.75, 2.35]);
   wall(root, 10, H, 0.2, toon("#ffc4a0"), -5.5, 2.0, undefined, Math.PI / 2); wall(root, 10, H, 0.2, toon("#ffc4a0"), 5.5, 2.0, undefined, Math.PI / 2);
-  noShadow(mesh(new THREE.BoxGeometry(11, 0.1, 10), toon("#fff4ea"), 0, H, 2.0, root));
+  const ceil = noShadow(mesh(new THREE.BoxGeometry(11, 0.1, 10), toon("#fff4ea"), 0, H, 2.0, root));   // lifted away when the camera is above it (T2b)
   frame(root, 2.5, 1.6, 2.15, 1.55, -2.9, "#ffffff", 0.14); boxAt(root, 0.07, 1.6, 0.12, "#ffffff", 2.15, 1.55, -2.9, 0); boxAt(root, 2.8, 0.1, 0.3, "#ffffff", 2.15, 0.72, -2.8, 0.02);
   // curtains beside the window (no shadow)
   for (const s of [-1, 1]) noShadow(boxAt(root, 0.45, 2.2, 0.1, "#ff5a8a", 2.15 + s * 1.55, 1.6, -2.82, 0.05));
@@ -263,7 +263,7 @@ export const buildLiving = () => {
   mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.4, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08 }), toon("#ff3a5a"), 0, 4.0, 3.0, cc); boxAt(cc, 2.4, 2.8, 0.06, toon("#c8f0ff", { e: 0.3 }), 0, 1.4, 3.03, 0.01);
   ink(cc, 0.04, 5, 1.8);
   for (const [x, z] of [[-5, -16], [9, -17], [-10, -24], [13, -25]]) { const t = tree(5, "#4cc43a", x + z); t.position.set(x, 0, z); root.add(t); }
-  return { id: "living" as StageId, root, tableCups, flying, truck };
+  return { id: "living" as StageId, root, tableCups, flying, truck, ceil };
 };
 
 // ============================ CHARITY CENTRE: plaza, truck, picnic table, volunteers' corner ============================
