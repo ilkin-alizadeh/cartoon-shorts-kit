@@ -39,8 +39,8 @@ is given at 1080x1920 and scales with output height / 1920, so 540x960 tests and
 8. **Two lines, never mixed up:**
    - **World ink:** a full-screen depth ink pass, `shorts/bridge/inkpass.tsx` (`<InkPass />` inside the `<ThreeCanvas>`,
      settings in its exported `INKPASS`): silhouettes and hard creases from jumps in 1/z, ~5 px within 10 m (to 45 % further
-     off), fading out with the fog (140 → 520 m). Flat floors at a grazing angle make no false lines. Copy it into the new
-     short's folder; do not edit the original.
+     off), fading out with the fog (140 → 520 m). Flat floors at a grazing angle make no false lines. Copy it (and
+     `lensblur.tsx`) into the new short's folder; do not edit the originals.
    - **Character ink:** the kit's own line, baked in `kit/` (dark plum, thicker on the shadow side). The world ink may
      add a silhouette around a card but never redraws its face.
    - Reference targets: world line near-black `#030303`-`#0b0a0c`, 5.1 px at 6 m → 3.3 px at 90 m, creases from 35°, no line
@@ -80,9 +80,18 @@ Sharp is the default. Depth of field is a deliberate choice on chosen beats, nev
     sample pattern (Vogel disc, golden angle 2.39996), no per-frame noise. Reference build: a 16-tap pre-pass over 0.29 x
     CoC, then a 64-tap main gather over 0.96 x CoC plus a 32-tap near-field gather for blurred foregrounds.
 17. **The sky gets the full `cInf`** (depth = far plane), so clouds are soft in DOF shots.
-18. **Implementation note:** the kit has no `postprocessing` package. Build the blur like `inkpass.tsx`: a full-screen pass
-    after the ink, reading a depth texture of the scene, in the same `useFrame` chain. Do not add a library DOF
-    (`DepthOfFieldEffect` caps the disc at `bokehScale` px, grains above 8 px and under-blurs foregrounds).
+18. **The pass: `shorts/bridge/lensblur.tsx`** (copy it into the new short next to `inkpass.tsx`; settings in `LENS`,
+    per-shot values in `CINF`). Wiring, three lines:
+    - `<InkPass /><LensBlur afterInk cInf={d.cInf} focus={() => eyes} />` inside the `<ThreeCanvas>`, after the ink
+      (without the ink pass: `<LensBlur cInf={…} focus={…} />`, it then draws the frame itself);
+    - `const d = dofAt(DOF, frame)` with the short's `DOF: Dof[]` table (rule 15);
+    - **`markCard(g, eyesWorld)` on every built character** (`chars.localToWorld(jt.head.clone())`). The kit draws heads,
+      face layers and hats pulled towards the lens, so without the mark the blur sees the head as foreground and softens it.
+      Marked cards are seen at one depth, their eyes'.
+    With `cInf` below 0.25 the pass draws nothing extra; when on, it costs one more scene draw plus two full-screen passes.
+    Measured on Ol' Ba-Dump f125 (CU, cInf 13, focus on the eyes): face 99 % and body 100 % of their edge sharpness kept,
+    crane and truss behind blurred to ~0 %. Do not add a library DOF (`DepthOfFieldEffect` caps the disc at `bokehScale`
+    px, grains above 8 px and under-blurs foregrounds).
 19. **Glow only on emissive sources** (sun, lamps, fire, sparks): bloom threshold 1.0, intensity 0.5, 6 mip levels,
     radius 0.6; emissive HDR ×3 (sparks ×8). White faces, eyes and clouds never glow: their edges stay the crispest.
 
