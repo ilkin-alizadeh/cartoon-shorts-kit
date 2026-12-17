@@ -1,0 +1,50 @@
+# Rules of this short: The Pudding Guy (every note from the user is a numbered rule; measurable ones are checks in `checks.ts` or `tools/sheet.py`)
+
+Source: the user's brief of 2026-12-17 (the real 1999 David Phillips "Pudding Guy" story, 20-shot plan, Stop 3 = Set Still),
+plus `RULES.md` / `docs/STYLE_BIBLE.md` / `SKILL.md` where the brief says nothing. **Where the brief and the kit disagree, the brief
+wins and the line says so.**
+
+## 1. Voice and format
+1. **The voice is `audio/Pudding.mp3`, untouched.** ffprobe: 51.330583 s → `FRAMES = ceil(51.330583 × 30) = 1540`. The voice starts at
+   0.094 s (f3), inside the kit's f1-4 window, so no trim or pad. Mux with `ffmpeg -map`. *(check `FORMAT`)*
+2. **1080x1920 at 30 fps; keyframes and tests at half size, 540x960** (`--scale=0.5`). No grain, crf 16.
+
+## 2. No text, anywhere
+3. **No embedded text, captions, numbers or labels** in the video (captions are added later in CapCut). Every sign, carton, barcode,
+   document and screen is an icon: cup, cart, heart, star, plane, check mark, bars. *(check `NO TEXT`: no `fillText`/`strokeText`/
+   `TextGeometry`/font loading/HTML text anywhere in `shorts/pudding/`)*
+4. **The caption band (67-75 % of the frame height) stays free of faces** so CapCut captions never cover an eye. *(check `CAPTIONS`)*
+
+## 3. Look
+5. **Bright, sunny, colorful outdoors and vibrant indoors; never dark or gloomy.** Interiors have non-shadow-casting walls and ceilings,
+   a strong fill, and a painted sunny world behind every window. *(check `tools/sheet.py` near-white ≤ 35 % per frame; a dark-frame
+   look is judged on the sheet)*
+6. **Thick black comic ink + toon textures**: `inkpass.tsx` and `lensblur.tsx` are byte-identical copies of `shorts/bridge/`
+   (`INKPASS` #1a0e14, 2.6 px at 1080); the kit's character ink for the cast. Ink runs before blur. *(check `INK+LENS`: identical files,
+   `<InkPass/>` mounted, `<LensBlur afterInk/>` mounted, `markCard(g, eyesWorld)` called on every character)*
+7. **Depth of field**: sharp foreground characters, soft background, thin-lens CoC = cInf·|1 − focus/d|, focus on the eyes (or on the
+   prop in an insert), cInf per shot type (`CINF`: hook CU 15.5, CU 13, MS 11, insert 12, wide 0), on ~1/3 of screen time, no rack focus inside a
+   shot. *(check `DOF`: 25-42 % of frames, no wide shot blurred, 0 racks)*
+8. **No z-fighting**: layered surfaces ≥ 2-4 cm apart or polygon-offset.
+
+## 4. Pace and camera (brief overrides the kit's cut cap)
+9. **20 shots, one every ~2.5 s, synced proportionally to the audio**: shot i starts at `round(i × 1540 / 20)` = 77 f each. The kit caps
+   cuts at 10-12; the brief asks for 20 shots, so the cap is 19 cuts for this short. *(checks `SHOTS`, `CAMERA`: 19 cuts, still ≤ 8 %,
+   roll ≤ 18°, fov ≤ 112°)*
+10. **Every hold creeps** (45 % linear + 55 % smootherstep glide per shot), so no frame is frozen.
+11. **0.0 s hook**: f0 is a camera-facing close-up of David's shocked face among towering pudding stacks, a cup held up, with continuous
+    micro-motion (tremble, blink-free wide eyes, breathing), face shading from the sun, Z-offset between face, cup and stacks.
+    *(check `HOOK`: head in the frame's upper middle, both eyes open and looking at camera at f0)*
+
+## 5. Acting
+12. **Alive**: no character holds a dead-still pose longer than 12 f. *(check `ALIVE`)*
+13. **Feet on the ground** (no float, no sink) on every standing frame. *(check `FEET`)*
+14. **Gestures read**: every gesture named in the plan strikes inside its shot. *(check `GESTURES`)*
+15. **Shot 20's "Adam Sandler-style character" is an invented cartoon star** (royal-blue suit open over a white shirt, red tie, black
+    tufted hair): a nod to the film, not anyone's likeness. The kit's face rig has no single-eye wink, so the wink is the arc-eyes smirk
+    plus a twinkle at the eye.
+16. **Blistered fingers are cartoon**: red, throbbing fingertips and puffs of breath; no blood, no wounds.
+
+## 6. Process
+17. **Stop 3 (Set Still)**: rigs, props, lighting, ink and lens are built first; the 20 mid-shot keyframes are rendered and checked
+    (`npm run check:pudding`, `tools/sheet.py`) and shown to the user. **No full video is rendered until the user approves the Set Still.**
