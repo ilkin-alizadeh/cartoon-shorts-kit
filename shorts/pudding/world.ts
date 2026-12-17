@@ -66,7 +66,7 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
       const twk = (i: number, p: THREE.Vector3, s: number, spin = 0) => { const m = tw[i]; m.visible = s > 0.002; m.position.copy(p); bill(m); m.rotateZ(spin); m.scale.setScalar(Math.max(0.001, s)); };
 
       // S01: the held cup (open, chocolate up) sits on his right hand
-      if (shot === "S01") { const h = toM(J("david").handR); cup1.visible = true; cup1.scale.setScalar(1.9); cup1.position.set(h[0], h[1] + 0.035, h[2]); cup1.rotation.set(0.05 * Math.sin(F * 1.3), 0, 0.08 * Math.sin(F * 0.9));
+      if (shot === "S01") { const h = toM(J("david").handR); cup1.visible = true; cup1.scale.setScalar(1.9); cup1.position.set(h[0], h[1] + 0.035, h[2]); cup1.rotation.set(0.05 * Math.sin(F * 0.8), 0, 0.08 * Math.sin(F * 0.9));
         twk(0, V(h[0] + 0.06, h[1] + 0.12, h[2] + 0.05), 0.05 * (0.6 + 0.4 * Math.sin(F * 0.5)), F * 0.1); }
       S.drive.stacks.visible = shot === "S01";
       // S02-S03: the carton he reads (between his hands), its gold seal gleams; S03: the lightbulb pops over his head
@@ -113,9 +113,9 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
         st.beltCups.done(); st.beltTex.offset.x = -F * sp * (4 / (BELT.x1 - BELT.x0)); }
       // S08: carts loaded with cartons roll out of every store; S09: the van, packed, the last carton goes in
       if (stage === "fronts") { const fr = S.fronts; let bi = 0;
-        fr.outCarts.forEach((c, n) => { const i = Math.floor(n / 5), j = n % 5, mid = i === 3 && j === 2; let z: number, x = fr.doors[i] + 0.6 + (j - 2) * 2.1;
-          if (mid) { const w = stepWalk(S08_WALK(), F); z = w.hips[2] * 0.5 + 0.95; x = 6.6; }
-          else z = Math.min(i === 3 ? -3.2 : 0.6, -7.4 + Math.max(0, (F - SHOT_F0[7] + 26 - ((i * 13 + j * 7) % 30)) * 0.095));
+        fr.outCarts.forEach((c, n) => { const i = Math.floor(n / 5), j = n % 5, mid = i === 4 && j === 2; let z: number, x = fr.doors[i] + 0.6 + (j - 2) * 2.1;
+          if (mid) { const w = stepWalk(S08_WALK(), F); z = w.hips[2] * 0.5 + 0.95; x = 18.6; }
+          else z = Math.min(i === 4 && j > 2 ? -3.2 : 0.6, -7.4 + Math.max(0, (F - SHOT_F0[7] + 26 - ((i * 13 + j * 7) % 30)) * 0.095));
           c.g.position.set(x, 0, z); c.g.rotation.y = -Math.PI / 2;
           // six cartons in the basket and three heaped on top, a little askew
           for (let k = 0; k < 9; k++) { if (mid && k === 8) { fr.outBoxes.set(bi++, null); continue; }   // his heap stays below his chin

@@ -70,7 +70,7 @@ export const MARK = {
   S09: at("fronts", 21.12, 7.12), S10: at("store", 24.05, -0.55), S20: at("cinema", 0.3, -24.1),
 };
 /** where the box he reads is (S02-S03), world m: between his hands */
-export const S08_WALK = (): StepPlan => ({ f0: SHOT_F0[7] + 4, origin: at("fronts", 6.6, -6.3), heading: 0, L: 0.62, width: 0.18, steps: 7, height: 1.19, drop: 0.08 });
+export const S08_WALK = (): StepPlan => ({ f0: SHOT_F0[7] + 4, origin: at("fronts", 18.6, -6.3), heading: 0, L: 0.62, width: 0.18, steps: 7, height: 1.19, drop: 0.08 });
 const S08_CART = { dz: 0.95 };   // the cart runs ahead of him, metres in +z
 /** S09: the last box goes from his hands into the top slot of the cargo */
 export const S09_SLOT: [number, number, number] = [20.0 + 0.66, 0.625 + BOX.h * 3.5, 6.5 - 0.3];

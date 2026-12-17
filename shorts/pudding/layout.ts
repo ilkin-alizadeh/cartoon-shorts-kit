@@ -82,7 +82,7 @@ export const SHOTS: ShotDef[] = [
   S("S07", "store", "MS", "Clearing shelves: David sweeps rows of cups off the shelf into carts",
     { pos: [10.9, 1.32, 3.3], target: [11.7, 1.02, -0.3], fov: 56, roll: -2 }, { pos: [13.3, 1.32, 3.0], target: [13.0, 1.02, -0.3], fov: 56, roll: 2 }),
   S("S08", "fronts", "WS", "Ten stores: fast wipe along sunny storefronts as full carts roll out",
-    { pos: [-21, 1.75, 3.6], target: [-19, 1.25, -6], fov: 56 }, { pos: [6.3, 1.5, -0.3], target: [6.6, 1.1, -5.0], fov: 56 }, 0.6),
+    { pos: [5.0, 1.7, 2.6], target: [6.5, 1.3, -6], fov: 56 }, { pos: [18.3, 1.5, -0.3], target: [18.6, 1.1, -5.0], fov: 56 }, 0.55),
   S("S09", "fronts", "FS", "Stuffing the minivan: packed to the roof, the last box barely fits",
     { pos: [24.2, 1.55, 12.4], target: [20.8, 1.2, 6.9], fov: 50 }, { pos: [23.5, 1.5, 11.5], target: [20.8, 1.25, 6.9], fov: 50 }),
   S("S10", "store", "MS", "Shocked cashier: jaw dropped as an endless river of cups rolls down the belt",
@@ -121,24 +121,24 @@ export type Transition = { name: string; stage: StageId; keys: TKey[] };
 const F0 = (id: string) => SHOT_F0[SHOTS.findIndex((s) => s.id === id)];
 export const TRANSITIONS: Transition[] = [
   { name: "T1 S08→S09: over the lot, over the van trunk, down to David", stage: "fronts", keys: [
-    { f: F0("S08") + 54 },
-    { f: F0("S09") - 2, key: { pos: [14.6, 4.2, 3.3], target: [15.6, 0.4, 0.5], fov: 52 } },     // high over the loaded carts of store 4: neither his old store nor the van in view
-    { f: F0("S09") + 14, key: { pos: [22.2, 5.0, 10.9], target: [20.9, 1.0, 7.5], fov: 52 } },   // high behind the van, looking down into the packed trunk (from straight above the open hatch hides it)
-    { f: F0("S09") + 32 } ] },
+    { f: F0("S08") + 40 },
+    { f: F0("S09") - 8, key: { pos: [17.6, 3.6, 2.6], target: [16.6, 0.3, -1.2], fov: 52 } },     // high over the lot beside the van: neither his store door nor the van in view
+    { f: F0("S09") + 22, key: { pos: [22.1, 4.0, 11.1], target: [20.8, 1.0, 8.2], fov: 52 } },   // high behind the van, looking down into the packed trunk (from straight above the open hatch hides it)
+    { f: F0("S09") + 62 } ] },
   { name: "T2a S10: up from the checkout belt", stage: "store", keys: [
-    { f: F0("S10") + 50 },
-    { f: F0("S11") - 1, key: { pos: [22.95, 4.1, 1.7], target: [23.3, 0.86, -0.1], fov: 54 } } ] },
+    { f: F0("S10") + 20 },
+    { f: F0("S11") - 1, key: { pos: [22.95, 3.8, 2.0], target: [23.3, 0.86, -0.1], fov: 54 } } ] },
   { name: "T2b S11: the living-room floor from above, down onto David", stage: "living", keys: [
-    { f: F0("S11"), key: { pos: [-0.35, 5.1, 2.25], target: [-0.05, 0.6, 0.45], fov: 54 } },
-    { f: F0("S11") + 16, key: { pos: [-1.0, 3.2, 3.5], target: [0.0, 0.85, 0.2], fov: 55 } },
-    { f: F0("S11") + 32 } ] },
+    { f: F0("S11"), key: { pos: [-0.3, 4.2, 2.9], target: [-0.05, 0.6, 0.4], fov: 54 } },
+    { f: F0("S11") + 24, key: { pos: [-1.0, 3.0, 3.6], target: [0.0, 0.85, 0.2], fov: 55 } },
+    { f: F0("S11") + 54 } ] },
   { name: "T3 S14→S16: over the yard, over the picnic table, swoop to the paper", stage: "charity", keys: [
-    { f: F0("S14") + 50 },
-    { f: F0("S15") - 1, key: { pos: [3.1, 5.2, 2.9], target: [3.9, 0.4, -0.9], fov: 52 } },     // over the donated cartons: neither group in view
+    { f: F0("S14") + 32 },
+    { f: F0("S15") - 1, key: { pos: [4.4, 4.8, 2.6], target: [4.4, 0.5, -1.0], fov: 52 } },     // over the donated cartons: neither group in view
     { f: F0("S15") + 20, key: { pos: [7.7, 4.5, 1.7], target: [7.9, 0.7, -0.3], fov: 52 } },     // the picnic table, top-down, peeling
     { f: F0("S15") + 50, key: { pos: [8.4, 4.4, 1.5], target: [8.2, 0.7, -0.4], fov: 52 } },
-    { f: F0("S16") - 4, key: { pos: [10.6, 4.3, 4.0], target: [9.9, 0.7, 1.0], fov: 50 } },      // the end of the table and David waiting beside it
-    { f: F0("S16") + 28 } ] },
+    { f: F0("S16") - 4, key: { pos: [10.9, 3.8, 4.6], target: [10.0, 0.7, 1.2], fov: 50 } },      // the end of the table and David waiting beside it
+    { f: F0("S16") + 46 } ] },
 ];
 /** a cut is kept unless a transition runs across it */
 export const CUTS = SHOT_F0.slice(1).filter((f) => !TRANSITIONS.some((t) => f > t.keys[0].f && f <= t.keys[t.keys.length - 1].f));
