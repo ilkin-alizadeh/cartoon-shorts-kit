@@ -71,6 +71,9 @@ wins and the line says so.**
 21. **Crispness**: `dpr` 1.5, antialias, ACES filmic (exposure 0.9, saturation gain 1.35), 2048² PCF-soft sun shadow, 2048² face
     canvas, and a 2048x1024 per-pixel antialiased globe map (smooth-noise coastlines, dark-green coast stroke, shallow-water rim).
 
+22. **Hair inside the head circle** (user note after the S10/S15/S18 stills): the hair group's view elevation is capped at 15° and the
+    cap is clipped to the ink ring's cone from the camera (`maskHead`, root rule 31).
+
 ## 6. Process
 17. **Stop 3 (Set Still)**: rigs, props, lighting, ink and lens are built first; the 20 mid-shot keyframes are rendered and checked
     (`npm run check:pudding`, `tools/sheet.py`) and shown to the user. **No full video is rendered until the user approves the Set Still.**

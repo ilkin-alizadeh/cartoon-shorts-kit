@@ -150,3 +150,9 @@ Sharp is the default. Depth of field is a deliberate choice on chosen beats, nev
     - procedural maps that fill the frame (globes, signs, posters) at **≥ 2048 px** on their long side, computed per pixel with
       analytic antialiasing (coverage across one texel), no canvas blur, mipmapped with 16x anisotropy.
     Before a full render, time a few lens-blur frames at full size (they dominate the render time on `--gl=swangle`).
+31. **Hair stays inside the head circle.** The face layer, skin ball and ink ring face the lens, but the kit's hair cap is 3D and
+    follows the head axis, so from a high camera its crown slid down over the face and the skin ball poked through it. On every
+    built card: (a) the head group pitches back about the head centre so the lens never sees it more than **15° above its
+    equator** (no change below that); (b) the cap, its ink hull and its hairline ink are **clipped to a cone from the camera through
+    the head's ink ring** (32 clipping planes, 0.016 D inside the ring's outer edge; `gl.localClippingEnabled = true`). Ponytails,
+    loose hairs and crown tufts keep their silhouettes. Reference: `shorts/pudding/Pudding.tsx` `maskHead`.

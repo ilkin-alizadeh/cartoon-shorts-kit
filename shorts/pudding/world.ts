@@ -30,6 +30,7 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = ACES.exposure;   // RULES.md §4 crispness: ACES filmic, with its saturation restored (below)
   const P = palette("#fffaf0", "#56657a", "#ff3a3a"); P.skyTop.set("#2f8cff"); P.horizon.set("#cfeeff");
   const light = mountLight(scene, gl, P, { sun: SUN, strength: 3.0, fill: 1.45, warm: "#fff2dc", soft: 1.4, map: 2048, skyCol: "#bfe0ff", groundCol: "#ffe2b8" });
+  gl.localClippingEnabled = true;   // RULES.md §5 rule 31: hair caps are clipped to the head circle (per-material planes)
   gl.shadowMap.type = THREE.PCFSoftShadowMap;   // RULES.md §4: 2048² PCF-soft sun shadow (set before the first compile)
   const sky = paintedSky(scene, P, light.sunDir, { halo: 0.6 });
   scene.fog = new THREE.Fog(new THREE.Color("#cfeeff"), 80, 700);

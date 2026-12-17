@@ -30,6 +30,46 @@ const isFloorShadow = (o: THREE.Object3D) => {
 export const RENDER_DPR = 1.5;
 PAINT_RES.face = 2048;   // RULES.md §4: 2048² face canvas (eyes, mouth, face ink razor-sharp in motion)
 
+/** RULES.md §5 rule 31, HAIR INSIDE THE HEAD. The kit's face layer, skin ball and ink ring always face the lens, but the hair cap is 3D and
+ *  follows the head axis: from a high camera it was seen from above, so its crown slid down over the face and the skin ball's front pole
+ *  poked through it as a white jagged patch. Two fixes on the built card:
+ *  1. ELEVATION CAP: the head group (hair, ponytail, loose hairs) pitches back about the head centre so the lens never sees it from more
+ *     than HAIR_EMAX above its equator — the hairline stays where the face layer expects it, as at eye level (below HAIR_EMAX: untouched);
+ *  2. CLIP: the cap, its ink hull and its hairline ink are clipped to a cone from the camera through the head's ink ring (32 planes on the
+ *     ring's outline, 0.016 D in from its outer edge, i.e. inside the ink), so hair never shows above or outside the head circle.
+ *     The ponytail, loose hairs and crown tufts are separate pieces (sphere / tube / cone meshes) and keep their silhouettes. */
+const HAIR_EMAX = THREE.MathUtils.degToRad(15), CLIP_N = 32, CLIP_IN = 0.016;
+const maskHead = (g: THREE.Group, camW: THREE.Vector3) => {
+  const kids = g.children as THREE.Mesh[];
+  const skin = kids.find((m) => m.isMesh && m.geometry.type === "SphereGeometry" && (m.geometry as THREE.SphereGeometry).parameters.widthSegments === 48 &&
+    kids.some((r) => r !== m && r.isMesh && (r.material as THREE.Material).type === "MeshBasicMaterial" && r.position.equals(m.position) && r.quaternion.equals(m.quaternion)));
+  if (!skin) return;
+  const ring = kids.find((r) => r !== skin && r.isMesh && r.position.equals(skin.position) && r.quaternion.equals(skin.quaternion))!;
+  const head = g.children.find((o) => !(o as THREE.Mesh).isMesh && o.position.equals(skin.position));
+  if (!head) return;
+  { // 1. elevation cap
+    const hq = head.getWorldQuaternion(new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(hq);
+    const toCam = camW.clone().sub(head.getWorldPosition(new THREE.Vector3())).normalize(), elev = Math.asin(THREE.MathUtils.clamp(up.dot(toCam), -1, 1));
+    const axis = new THREE.Vector3().crossVectors(up, toCam);
+    if (elev > HAIR_EMAX && axis.lengthSq() > 1e-8) {
+      const pq = g.getWorldQuaternion(new THREE.Quaternion()), rw = new THREE.Quaternion().setFromAxisAngle(axis.normalize(), -(elev - HAIR_EMAX));
+      head.quaternion.premultiply(pq.clone().invert().multiply(rw).multiply(pq)); head.updateMatrixWorld(true);
+    }
+  }
+  const pa = ring.geometry.attributes.position, n = pa.count - 1, pts: THREE.Vector3[] = [];
+  for (let i = 0; i < CLIP_N; i++) { const v = new THREE.Vector3().fromBufferAttribute(pa, 1 + Math.round((i * (n - 1)) / CLIP_N)); v.multiplyScalar((v.length() - CLIP_IN) / v.length()); pts.push(v.applyMatrix4(ring.matrixWorld)); }
+  const centre = new THREE.Vector3().setFromMatrixPosition(ring.matrixWorld), planes = pts.map((p, i) => {
+    const q = pts[(i + 1) % CLIP_N], nor = p.clone().sub(camW).cross(q.clone().sub(camW)).normalize();
+    if (nor.dot(centre.clone().sub(camW)) < 0) nor.negate();
+    return new THREE.Plane().setFromNormalAndCoplanarPoint(nor, camW);
+  });
+  const trash = (g.userData.trash ??= []) as { dispose: () => void }[];
+  head.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || m.geometry.type !== "BufferGeometry" || Array.isArray(m.material)) return;
+    const src = m.material, c = src.clone();
+    if ((src as THREE.ShaderMaterial).uniforms) for (const [k, u] of Object.entries((src as THREE.ShaderMaterial).uniforms)) if ((u.value as THREE.Texture)?.isTexture) (c as THREE.ShaderMaterial).uniforms[k].value = u.value;
+    c.clippingPlanes = planes; m.material = c; trash.push(c); });
+};
+
 export type PuddingProps = { skeleton?: boolean; lens?: boolean };
 
 const Inner: React.FC<{ skeleton: boolean; lens: boolean }> = ({ skeleton, lens }) => {
@@ -69,6 +109,7 @@ const Inner: React.FC<{ skeleton: boolean; lens: boolean }> = ({ skeleton, lens 
       const flat = new THREE.Group(); flat.position.copy(g.position); flat.scale.copy(g.scale); flat.quaternion.copy(g.quaternion);
       g.children.filter(isFloorShadow).forEach((m) => flat.add(m));
       chars.add(card, flat); card.updateMatrixWorld(true);
+      maskHead(g, cam.position);   // RULES.md §5 rule 31: the hair cap lives inside the head circle
       markCard(card, chars.localToWorld(T.toWorld(jt.head)));   // house rule 18: the lens sees the whole card at its eyes' depth
       return { g, card, flat };
     });
