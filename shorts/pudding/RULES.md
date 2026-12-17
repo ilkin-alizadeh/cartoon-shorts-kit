@@ -56,7 +56,11 @@ wins and the line says so.**
     axis, which vanishes at 90°. The paths are Catmull-Rom splines through timed keys (`TRANSITIONS` in `layout.ts`), joined
     exactly to each shot's own camera, so the speed stays smooth. No character jumps in view: carts keep one clock across S08-S09;
     David waits by the picnic table through S15, and the volunteers stay seated and wave from the table in S16.
-    *(checks `CAMERA` (no undeclared jump), `CAPTIONS` (no face crosses the caption band during a swoop))*
+    **Speed:** the first full render strobed (flaw_scan: the S08 wipe and the swoops peaked at 100-190 px/f), so the swoops were
+    slowed: each spans 40-60 f, apexes turn about 40-60°, and David leaves the store next to the van. Peaks are 47-64 px/f at
+    1080, above the kit's 37 px/f glide guide (rule 23) because a 40-60° turn inside a 2.5 s beat needs it; the S08 wipe peaks
+    near 35 px/f. *(checks `CAMERA` (no undeclared jump), `CAPTIONS` (no face crosses the caption band during a swoop); speeds
+    measured with the kit's `screenMotion`)*
 
 ## 6. Process
 17. **Stop 3 (Set Still)**: rigs, props, lighting, ink and lens are built first; the 20 mid-shot keyframes are rendered and checked

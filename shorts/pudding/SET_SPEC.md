@@ -24,7 +24,7 @@ sky dome follows the camera. Sun direction `SUN = [-0.36, 0.78, 0.52]`, strength
 
 ## Moving elements
 S01 cup tremble; S02 seal gleam; S03 lightbulb pop and twinkles; S04 barcodes flying, mailbox flap, poof, jet takeoff; S06 quarter
-spin and breathing spotlight; S07 cups swept in parabolas into the cart; S08 thirty carts rolling out and David pushing his out of a door; S09 the last carton pushed
+spin and breathing spotlight; S07 cups swept in parabolas into the cart; S08 thirty carts rolling out and David pushing his out of the door of store 4, next to the van; S09 the last carton pushed
 in and squashed; S10 belt texture and river of cups; S11 flying labels; S12 throbbing fingertips and breath puffs; S13 twinkles;
 S14 the two-carton stack passed at waist height from David's hands to the volunteer's; S15 labels into the basket; S16 falling paper; S17 jets overhead; S18 globe spin, route trails, flying
 jet, clouds; S20 confetti and wink twinkles; every character breathes, blinks and gestures.
