@@ -2,7 +2,7 @@
 // world origin, so a stage-local mark (x, z) m is ((STAGE_X + x)/0.5, z/0.5) D. As in the bridge short: every gesture has three beats
 // (anticipation → strike → settle, beat3), nobody is ever frozen (alive(): breathing + head drift on EVERY frame), planted feet sit on the
 // real floor (0, or a stair tread), and the face light follows the head's real turn (faceLight).
-import { local as bodyLocal, DIM, solvePose, type Pose3, type V3, type Face, type Foot } from "../../kit/character/skeleton";
+import { local as bodyLocal, DIM, solvePose, type Pose3, type V3, type Face, type Foot, type Joints } from "../../kit/character/skeleton";
 import { stepWalk, blinkAt, faceChange, ramp, mix, mix3, type StepPlan } from "../../kit/character/motion";
 import * as THREE from "three";
 import { DAVID, DAVID_SHOCK, DAVID_READ, DAVID_GRIN, DAVID_NO, DAVID_SMUG, DAVID_FOCUS, DAVID_OUCH, DAVID_BLOW, DAVID_IDEA, DAVID_PROUD, CASHIER, CASHIER_GASP, VOL1, VOL2, VOL3, VOL_CHEER,
@@ -22,7 +22,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const mixA = (a: number, b: number, t: number) => a + wrap(b - a) * t;
 
 // ---------- life ----------
-const alive = (F: number, seed: number) => ({ breath: 0.012 * Math.sin((F / 30) * 2 * Math.PI * 0.32 + seed), hx: 0.012 * Math.cos(F * 0.31 + seed), hy: 0.012 * Math.sin(F * 0.31 + seed), sway: 0.015 * Math.sin(F * 0.05 + seed) });
+// the head's life is a ROLL about the neck pivot (tilt), never an offset: the head is one rigid disc on the chin (RULES.md rigid head)
+const alive = (F: number, seed: number) => ({ breath: 0.012 * Math.sin((F / 30) * 2 * Math.PI * 0.32 + seed), ht: 0.025 * Math.sin(F * 0.31 + seed), sway: 0.015 * Math.sin(F * 0.05 + seed) });
 /** THREE BEATS: rest → anticipation (t0−6..t0) → strike (t0..t0+5, overshoots) → settle (t0+5..t0+12) → hold; release over [t1, t1+rel] */
 export const beat3 = (f: number, t0: number, rest: V3, anti: V3, strike: V3, t1 = 1e9, os = 0.12, rel = 10): V3 => {
   const over: V3 = [strike[0] + os * (strike[0] - anti[0]), strike[1] + os * (strike[1] - anti[1]), strike[2] + os * (strike[2] - anti[2])];
@@ -33,7 +34,7 @@ export const GESTURES: { who: string; name: string; t0: number }[] = [];
 const G = (who: string, name: string, t0: number) => { GESTURES.push({ who, name, t0 }); return t0; };
 
 type Body = { at: XZ; turn: number; F: number; hipsY?: number; crouch?: number; weight?: 1 | -1; lean?: [number, number]; bend?: [number, number]; floor?: number;
-  head?: { turn?: number; tilt?: number; dx?: number; dy?: number }; handR: V3; handL: V3; abs?: { R?: boolean; L?: boolean }; elbowR?: V3; elbowL?: V3; face: Face; seed: number; seated?: boolean };
+  head?: { turn?: number; tilt?: number }; handR: V3; handL: V3; abs?: { R?: boolean; L?: boolean }; elbowR?: V3; elbowL?: V3; face: Face; seed: number; seated?: boolean };
 const FREE_TOE = 0.45, FREE_TOE_LIFT = DIM.foot * Math.sin(FREE_TOE);
 /** a standing / seated body: weight on one leg, the other on its toe; feet on the floor (`floor` D, default 0) */
 function body(o: Body): Pose3 {
@@ -52,7 +53,7 @@ function body(o: Body): Pose3 {
   }
   const c = bodyLocal([o.at[0], (o.hipsY ?? 1.21) - cr + fy + life.breath, o.at[1]], g, o.seated ? 0 : 0.1 * w + life.sway, 0, o.seated ? -0.05 : -0.05 * cr);
   const hd = o.head ?? {};
-  return { hips: c, turn: g, lean: o.lean, bend: o.bend, head: { turn: hd.turn ?? g, tilt: hd.tilt ?? 0, dx: (hd.dx ?? 0) + life.hx, dy: (hd.dy ?? 0) + life.hy },
+  return { hips: c, turn: g, lean: o.lean, bend: o.bend, head: { turn: hd.turn ?? g, tilt: (hd.tilt ?? 0) + life.ht },
     footR, footL, kneePoleR: dl(0.6 * w + 0.2, 0, 1), kneePoleL: dl(-0.6 * w - 0.2, 0, 1),
     handR: o.abs?.R ? o.handR : bodyLocal(c, g, ...o.handR), handL: o.abs?.L ? o.handL : bodyLocal(c, g, ...o.handL),
     elbowPoleR: o.elbowR ?? dl(1, -0.3, -0.4), elbowPoleL: o.elbowL ?? dl(-1, -0.3, -0.4), face: o.face };
@@ -88,7 +89,7 @@ export function davidPose(F: number): Pose3 {
     const handR = beat3(F, SHOT_F0[0] - 2, [0.5, 1.5, 0.35], [0.5, 1.45, 0.35], [0.62, 1.84, 0.42]).map((v, i) => v + (i === 1 ? tr : 0)) as V3;
     const handL = beat3(F, 30, [-0.62, 1.15, 0.4], [-0.55, 1.05, 0.35], [-0.72, 1.3, 0.45], 1e9, 0.1);
     const face = withBlink(DAVID_SHOCK, F, seed, [40]);
-    return body({ at: MARK.S01, turn, F, seed, lean: [0, -0.06], head: { turn: turn + 0.12 + 0.05 * Math.sin(F * 0.4), tilt: 0.06 * Math.sin(F * 0.23), dy: 0.02 * Math.sin(F * 0.9) }, handR, handL, face });
+    return body({ at: MARK.S01, turn, F, seed, lean: [0, -0.06], head: { turn: turn + 0.12 + 0.05 * Math.sin(F * 0.4), tilt: 0.06 * Math.sin(F * 0.23) + 0.02 * Math.sin(F * 0.9) }, handR, handL, face });
   }
   if (id === "S02" || id === "S03") {   // reads the back of the box; on S03 the grin and the finger up
     const turn = faceCam(MARK.S02, "S02", 0.15), read = id === "S02";
@@ -101,7 +102,7 @@ export function davidPose(F: number): Pose3 {
   if (id === "S05") {   // giant cans: looks up, then shakes his head, hands on hips
     const turn = faceCam(MARK.S05, "S05"), shake = ramp(t, 26, 32) * (1 - ramp(t, 62, 70)), ht = turn + 0.38 * Math.sin((t - 26) * 0.42) * shake;
     const face = withBlink(faceChange({ ...DAVID_SHOCK, mouth: "line" }, DAVID_NO, ramp(t, 20, 30)), F, seed);
-    return body({ at: MARK.S05, turn, F, seed, head: { turn: ht, tilt: -0.1 * (1 - ramp(t, 18, 28)), dy: 0.04 * (1 - ramp(t, 18, 28)) }, handR: [0.48, 0.55, -0.05], handL: [-0.48, 0.55, -0.05],
+    return body({ at: MARK.S05, turn, F, seed, head: { turn: ht, tilt: -0.1 * (1 - ramp(t, 18, 28)) }, handR: [0.48, 0.55, -0.05], handL: [-0.48, 0.55, -0.05],
       elbowR: bodyLocal([0, 0, 0], turn, 1, 0, 0.1), elbowL: bodyLocal([0, 0, 0], turn, -1, 0, 0.1), face });
   }
   if (id === "S07") {   // sweeps cups off the board into the cart he pushes along
@@ -113,7 +114,7 @@ export function davidPose(F: number): Pose3 {
   if (id === "S08") {   // walks out of the middle store behind a loaded cart
     const w = stepWalk(S08_WALK(), F), turn = 0, life = alive(F, seed), hips: V3 = [w.hips[0], w.hips[1] + life.breath, w.hips[2]];
     const cz = hips[2] + toD(S08_CART.dz - 0.625);
-    return { hips, turn, lean: [0, 0.12], head: { turn: faceCam([hips[0], hips[2]], "S08"), tilt: 0.04, dx: life.hx, dy: life.hy }, footR: w.footR, footL: w.footL,
+    return { hips, turn, lean: [0, 0.12], head: { turn: faceCam([hips[0], hips[2]], "S08"), tilt: 0.04 + life.ht }, footR: w.footR, footL: w.footL,
       handR: [hips[0] + 0.32, toD(1.04), cz], handL: [hips[0] - 0.32, toD(1.04), cz], face: withBlink(DAVID_PROUD, F, seed), kneePoleR: [0.3, 0, 1], kneePoleL: [-0.3, 0, 1] };
   }
   if (id === "S09") {   // pushes the last carton into the stuffed van: carry → push (strain) → it fits → proud
@@ -130,7 +131,7 @@ export function davidPose(F: number): Pose3 {
   if (id === "S11" || id === "S12") {   // seated at the table: peels fast (S11), winces and blows on sore fingers (S12)
     const turn = faceCam(MARK.S11, id, 0.05);
     if (id === "S11") { const k = t * 0.95, jr = Math.sin(k), jl = Math.sin(k + 1.6);
-      return body({ at: MARK.S11, turn, F, seed, seated: true, hipsY: 0.95, lean: [0, 0.16], head: { turn, tilt: 0.12, dy: 0.04 }, handR: [0.26 + 0.05 * jr, 0.68 + 0.08 * Math.abs(jr), 0.95], handL: [-0.3 + 0.05 * jl, 0.62 + 0.06 * Math.abs(jl), 0.85],
+      return body({ at: MARK.S11, turn, F, seed, seated: true, hipsY: 0.95, lean: [0, 0.16], head: { turn, tilt: 0.12 }, handR: [0.26 + 0.05 * jr, 0.68 + 0.08 * Math.abs(jr), 0.95], handL: [-0.3 + 0.05 * jl, 0.62 + 0.06 * Math.abs(jl), 0.85],
         face: withBlink(DAVID_FOCUS, F, seed) }); }
     const up = ramp(t, 0, 6), blow = ramp(t, 30, 36), wig = Math.sin(t * 0.8) * 0.05;
     const handR = mix3([0.3, 0.7, 0.9], [0.22 + wig, 1.12, 0.95], up) as V3, handL = mix3([-0.3, 0.65, 0.85], [-0.2 - wig, 1.06, 0.95], up) as V3;
@@ -166,7 +167,7 @@ export function davidPose(F: number): Pose3 {
   const life = alive(F, seed), y = mix(tread(s0 - 1), tread(s0), q) + toD(STAIRS.rise) * 0.5 + 1.17 - 0.05 * Math.cos(Math.PI * 2 * q);
   const hips: V3 = [sx + 0.03 * Math.sin(Math.PI * k), y + life.breath, mix(toD(stepZ(s0 - 1)), toD(stepZ(s0)), q) + 0.15];
   const turn = Math.PI, swingA = Math.sin(Math.PI * k);
-  return { hips, turn, lean: [0, -0.12], head: { turn: faceCam([hips[0], hips[2]], "S17"), tilt: 0.05, dx: life.hx, dy: life.hy },
+  return { hips, turn, lean: [0, -0.12], head: { turn: faceCam([hips[0], hips[2]], "S17"), tilt: 0.05 + life.ht },
     footR: lead > 0 ? footA : footB, footL: lead > 0 ? footB : footA, kneePoleR: [0, 0, -1], kneePoleL: [0, 0, -1],
     handR: bodyLocal(hips, turn, 0.6, 1.95 + 0.1 * swingA, 0.2), handL: [sx + toD(STAIRS.w / 2 + 0.06) - 0.12, y + 0.35 + 0.05 * swingA, hips[2] - 0.3], face: withBlink(DAVID_PROUD, F, seed) };
 }
@@ -182,7 +183,7 @@ export function cashierPose(F: number): Pose3 {
   const seed = 3, { t } = shotT("S10", F), turn = faceCam(MARK.S10, "S10", 0.2);
   const handR = beat3(t, 10, [0.45, 0.7, 0.3], [0.4, 0.5, 0.25], [0.55, 1.75, 0.45]), handL = beat3(t, 12, [-0.45, 0.7, 0.3], [-0.4, 0.5, 0.25], [-0.55, 1.7, 0.45]);
   const face = withBlink(faceChange({ ...CASHIER.face, eyes: "O" }, CASHIER_GASP, ramp(t, 6, 14)), F, seed);
-  return body({ at: MARK.S10, turn, F, seed, lean: [0, -0.1 * ramp(t, 8, 16)], head: { turn: turn - 0.35 + 0.2 * ramp(t, 8, 18), tilt: -0.08 * ramp(t, 8, 16), dy: 0.02 * Math.sin(t * 0.7) }, handR, handL, face });
+  return body({ at: MARK.S10, turn, F, seed, lean: [0, -0.1 * ramp(t, 8, 16)], head: { turn: turn - 0.35 + 0.2 * ramp(t, 8, 18), tilt: -0.08 * ramp(t, 8, 16) + 0.02 * Math.sin(t * 0.7) }, handR, handL, face });
 }
 
 // ======================= VOLUNTEERS (S14, S15, S16) =======================
@@ -217,7 +218,7 @@ export function starPose(F: number): Pose3 {
   const handL: V3 = mix3(bodyLocal([MARK.S20[0], toD(0.6), MARK.S20[1]], turn, -0.5, 0.4, 0.2), [left + 0.35, toD(1.28), front], hug) as V3;
   const handR: V3 = mix3(bodyLocal([MARK.S20[0], toD(0.6), MARK.S20[1]], turn, 0.5, 0.4, 0.2), [left + 0.1, toD(1.62) + 0.03 * Math.sin(t * 0.25), front + 0.05], hug) as V3;
   const face = withBlink(faceChange(STAR_HUG, STAR_WINK, ramp(t, 40, 48)), F, seed);
-  return body({ at: MARK.S20, turn, F, seed, lean: [0.1 * hug, 0], head: { turn: faceCam(MARK.S20, "S20"), tilt: -0.14 * hug - 0.1 * ramp(t, 42, 50), dx: 0.04 * hug }, handR, handL, abs: { R: true, L: true }, face });
+  return body({ at: MARK.S20, turn, F, seed, lean: [0.1 * hug, 0], head: { turn: faceCam(MARK.S20, "S20"), tilt: -0.14 * hug - 0.1 * ramp(t, 42, 50) }, handR, handL, abs: { R: true, L: true }, face });
 }
 
 // ======================= who is where =======================
@@ -235,8 +236,42 @@ export const actorsAt = (F: number) => ACTORS.filter((a) => F >= a.span[0] && F 
 export const POSES: Record<string, (f: number) => Pose3> = { david: davidPose, cashier: cashierPose, vol1: (f) => volPose(0, f), vol2: (f) => volPose(1, f), vol3: (f) => volPose(2, f), star: starPose };
 
 /** the solved joints of an actor at frame F (D), with the camera of that frame (as Pudding.tsx solves them) */
-export const jointsOf = (pose: (f: number) => Pose3, F: number) => { const p = pose(F), c = camAt(F).pos, cD: V3 = [toD(c[0]), toD(c[1]), toD(c[2])];
-  return solvePose(p, new THREE.Vector3(cD[0] - p.hips[0], cD[1] - p.hips[1] - 1.5, cD[2] - p.hips[2]).normalize()); };
+export const jointsOf = (pose: (f: number) => Pose3, F: number) => { const p = cardPose(pose, F), cD = camD(F), T = tiltOf(p, cD), cL = T.toLocal(cD);
+  return T.joints(solvePose(p, new THREE.Vector3(cL[0] - p.hips[0], cL[1] - p.hips[1] - 1.5, cL[2] - p.hips[2]).normalize())); };
+
+// ======================= every card, every frame (RULES.md §4: rigid head, high-angle tilt) =======================
+/** the camera of frame F in group D */
+export const camD = (F: number): V3 => { const c = camAt(F).pos; return [toD(c[0]), toD(c[1]), toD(c[2])]; };
+export const CARD = { offMax: 0.5, offPull: 0.9, backFrom: 1.6, backTo: 2.4, e0: 0.35, k: 0.5, tiltMax: 0.35 };
+/** RIGID HEAD: the head is one disc on the neck pivot — no dx/dy offset ever (it slid the head off the neck and out of its hair cap), the
+ *  only head motion is turn + tilt (a roll about the chin). While the camera swings round a card, the head follows the lens so it is never
+ *  more than CARD.offMax off it (the 2.5D face layer squashes its features 1 − 0.5·sin(off): ≤ 0.5 rad keeps that ≥ 0.76 and steady);
+ *  a deliberate back-to-camera look (|off| ≥ backTo) is left alone, with a smooth taper in between. */
+export const cardPose = (pose: (f: number) => Pose3, F: number): Pose3 => {
+  const p = pose(F), cD = camD(F), h = p.head ?? {}, h0 = h.turn ?? p.turn;
+  const rel = wrap(h0 - Math.atan2(cD[0] - p.hips[0], cD[2] - p.hips[2])), a = Math.abs(rel);
+  const pull = Math.min(Math.max(0, a - CARD.offMax), CARD.offPull) * (1 - ramp(a, CARD.backFrom, CARD.backTo));
+  return { ...p, head: { ...h, turn: h0 - Math.sign(rel) * pull, dx: 0, dy: 0 } };
+};
+/** HIGH-ANGLE TILT: above CARD.e0 of camera elevation (seen from the head) the whole card leans back towards the lens about the floor
+ *  between its feet, k·(e − e0) up to tiltMax, so a high or top-down camera never sees a flattened head. The rotation axis is horizontal
+ *  and square to the camera's azimuth, so the head still turns the same way; the card is built for the camera brought into its own
+ *  tilted frame (toLocal), so the face, ring and skin face the real lens exactly. */
+export const tiltOf = (p: Pose3, cD: V3) => {
+  const piv = new THREE.Vector3((p.footR.p[0] + p.footL.p[0]) / 2, Math.max(0, Math.min(p.footR.p[1], p.footL.p[1]) - 0.034), (p.footR.p[2] + p.footL.p[2]) / 2);
+  const dx = cD[0] - p.hips[0], dz = cD[2] - p.hips[2], dh = Math.hypot(dx, dz) || 1e-6, e = Math.atan2(cD[1] - (p.hips[1] + 1.5), dh);
+  const angle = Math.min(CARD.tiltMax, Math.max(0, CARD.k * (e - CARD.e0)));
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dz / dh, 0, -dx / dh), angle), qi = q.clone().invert();
+  const toWorld = (v: THREE.Vector3) => v.clone().sub(piv).applyQuaternion(q).add(piv);
+  const toLocal = (c: V3): V3 => { const v = new THREE.Vector3(...c).sub(piv).applyQuaternion(qi).add(piv); return [v.x, v.y, v.z]; };
+  const joints = (j: Joints): Joints => {
+    const o = { ...j } as Record<string, unknown>;
+    for (const [k, v] of Object.entries(j)) if (v instanceof THREE.Vector3) o[k] = k === "headAxis" || k === "front" || k === "right" ? v.clone().applyQuaternion(q) : toWorld(v);
+    const sp = j.spine; o.spine = (t: number) => { const s = sp(t); return { p: toWorld(s.p), tan: s.tan.clone().applyQuaternion(q) }; };
+    return o as unknown as Joints;
+  };
+  return { angle, q, qi, piv, toWorld, toLocal, joints };
+};
 export const headOf = (who: string, F: number): [number, number, number] => toM(jointsOf(POSES[who], F).head);
 
 // ---------- the face is shaded by the light AS SEEN BY THE TURNED HEAD ----------

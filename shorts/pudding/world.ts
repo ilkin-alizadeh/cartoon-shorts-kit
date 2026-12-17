@@ -13,6 +13,13 @@ import { jointsOf, POSES, toM, sweepHand, s07Cart, S09_SLOT, stackAt, PAPER_REST
 import { stepWalk } from "../../kit/character/motion";
 
 export const SUN_DIR = new THREE.Vector3(...SUN).normalize();
+/** ACES filmic tone mapping (RULES.md §4), with the colour it bleaches out of sunlit toon paint given back: three's ACES curve leaves the
+ *  shot about 25 % greyer than the approved Neutral look, so the chunk ends with a luma-preserving saturation gain (linear light, before the
+ *  clamp). Patched once, before any material compiles; the kit's paint shaders and toneMapped:false layers (faces, ink) are untouched. */
+export const ACES = { exposure: 0.9, sat: 1.35 };
+{ const C = THREE.ShaderChunk as unknown as Record<string, string>, k = "tonemapping_pars_fragment", end = "\tcolor = ACESOutputMat * color;\n\treturn saturate( color );";
+  if (!C[k].includes("ACES_SAT") && C[k].includes(end))
+    C[k] = C[k].replace(end, `\tcolor = ACESOutputMat * color;\n\tcolor = mix( vec3( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ) ), color, ${ACES.sat.toFixed(3)} ); // ACES_SAT\n\treturn saturate( color );`); }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const M4 = (p: THREE.Vector3, ry = 0, s = 1, rx = 0, rz = 0) => new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s));
 const parab = (a: THREE.Vector3, b: THREE.Vector3, u: number, h: number) => a.clone().lerp(b, u).add(V(0, h * 4 * u * (1 - u), 0));
@@ -20,9 +27,10 @@ const parab = (a: THREE.Vector3, b: THREE.Vector3, u: number, h: number) => a.cl
 export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   texBase(staticFile("tex/"));
   INK.color.set(PAL.ink);
-  gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.0;
+  gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = ACES.exposure;   // RULES.md §4 crispness: ACES filmic, with its saturation restored (below)
   const P = palette("#fffaf0", "#56657a", "#ff3a3a"); P.skyTop.set("#2f8cff"); P.horizon.set("#cfeeff");
-  const light = mountLight(scene, gl, P, { sun: SUN, strength: 3.0, fill: 1.45, warm: "#fff2dc", soft: 1.4, map: 4096, skyCol: "#bfe0ff", groundCol: "#ffe2b8" });
+  const light = mountLight(scene, gl, P, { sun: SUN, strength: 3.0, fill: 1.45, warm: "#fff2dc", soft: 1.4, map: 2048, skyCol: "#bfe0ff", groundCol: "#ffe2b8" });
+  gl.shadowMap.type = THREE.PCFSoftShadowMap;   // RULES.md §4: 2048² PCF-soft sun shadow (set before the first compile)
   const sky = paintedSky(scene, P, light.sunDir, { halo: 0.6 });
   scene.fog = new THREE.Fog(new THREE.Color("#cfeeff"), 80, 700);
   const S = { drive: buildDrive(), kitchen: buildKitchen(), store: buildStore(), fronts: buildFronts(), living: buildLiving(), charity: buildCharity(), airport: buildAirport(), globe: buildGlobe(), cinema: buildCinema() };

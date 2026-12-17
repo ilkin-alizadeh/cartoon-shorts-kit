@@ -86,7 +86,7 @@ const WHO = Object.keys(POSES);
 {
   const same = (f: string) => fs.readFileSync(`shorts/bridge/${f}`).equals(fs.readFileSync(`shorts/pudding/${f}`));
   const src = fs.readFileSync("shorts/pudding/Pudding.tsx", "utf8");
-  const wired = /<InkPass \/>/.test(src) && /<LensBlur afterInk/.test(src) && /markCard\(g, chars\.localToWorld\(jt\.head\.clone\(\)\)\)/.test(src);
+  const wired = /<InkPass \/>/.test(src) && /<LensBlur afterInk/.test(src) && /markCard\((g|card), chars\.localToWorld\((jt\.head\.clone\(\)|T\.toWorld\(jt\.head\))\)\)/.test(src);
   say("INK+LENS", same("inkpass.tsx") && same("lensblur.tsx") && wired, `inkpass.tsx ${same("inkpass.tsx") ? "identical" : "DIFFERS"}, lensblur.tsx ${same("lensblur.tsx") ? "identical" : "DIFFERS"}, InkPass → LensBlur(afterInk) + markCard(eyes): ${wired ? "wired" : "MISSING"}`);
 }
 

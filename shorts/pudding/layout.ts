@@ -123,7 +123,7 @@ export const TRANSITIONS: Transition[] = [
   { name: "T1 S08→S09: over the lot, over the van trunk, down to David", stage: "fronts", keys: [
     { f: F0("S08") + 40 },
     { f: F0("S09") - 8, key: { pos: [17.6, 3.6, 2.6], target: [16.6, 0.3, -1.2], fov: 52 } },     // high over the lot beside the van: neither his store door nor the van in view
-    { f: F0("S09") + 22, key: { pos: [22.1, 4.0, 11.1], target: [20.8, 1.0, 8.2], fov: 52 } },   // high behind the van, looking down into the packed trunk (from straight above the open hatch hides it)
+    { f: F0("S09") + 22, key: { pos: [22.1, 4.0, 11.1], target: [20.85, 1.0, 8.3], fov: 52 } },   // high behind the van, looking down into the packed trunk (from straight above the open hatch hides it)
     { f: F0("S09") + 62 } ] },
   { name: "T2a S10: up from the checkout belt", stage: "store", keys: [
     { f: F0("S10") + 20 },
@@ -136,8 +136,8 @@ export const TRANSITIONS: Transition[] = [
     { f: F0("S14") + 32 },
     { f: F0("S15") - 1, key: { pos: [4.4, 4.8, 2.6], target: [4.4, 0.5, -1.0], fov: 52 } },     // over the donated cartons: neither group in view
     { f: F0("S15") + 20, key: { pos: [7.7, 4.5, 1.7], target: [7.9, 0.7, -0.3], fov: 52 } },     // the picnic table, top-down, peeling
-    { f: F0("S15") + 50, key: { pos: [8.4, 4.4, 1.5], target: [8.2, 0.7, -0.4], fov: 52 } },
-    { f: F0("S16") - 4, key: { pos: [10.9, 3.8, 4.6], target: [10.0, 0.7, 1.2], fov: 50 } },      // the end of the table and David waiting beside it
+    { f: F0("S15") + 50, key: { pos: [8.4, 4.4, 1.5], target: [7.92, 0.7, -0.29], fov: 52 } },
+    { f: F0("S16") - 4, key: { pos: [10.58, 3.8, 4.5], target: [9.73, 0.7, 1.36], fov: 50 } },      // the end of the table and David waiting beside it
     { f: F0("S16") + 46 } ] },
 ];
 /** a cut is kept unless a transition runs across it */

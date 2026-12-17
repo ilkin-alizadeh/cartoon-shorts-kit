@@ -62,6 +62,15 @@ wins and the line says so.**
     near 35 px/f. *(checks `CAMERA` (no undeclared jump), `CAPTIONS` (no face crosses the caption band during a swoop); speeds
     measured with the kit's `screenMotion`)*
 
+## 5b. Rigid heads, high angles, crispness (user note before the final render; root `RULES.md` §5 rules 28-30)
+19. **Rigid heads**: no `head.dx/dy` anywhere; the head moves only by turn and by a roll about the neck pivot (life = ±0.025 rad roll);
+    while the camera swings, heads stay within 0.5 rad of the lens (`cardPose`).
+20. **High-angle tilt**: above 20° of camera elevation every card leans back towards the lens about its feet, 0.5·(e − 20°) up to 20°
+    (`tiltOf`); hands, held props and the caption-band check use the tilted joints. To keep faces out of the caption band with the
+    tilt, the T1 trunk key looks at [20.85, 1.0, 8.3] and the T3 keys at S15+50 / S16−4 were nudged ≈0.3 m (checked by `CAPTIONS`).
+21. **Crispness**: `dpr` 1.5, antialias, ACES filmic (exposure 0.9, saturation gain 1.35), 2048² PCF-soft sun shadow, 2048² face
+    canvas, and a 2048x1024 per-pixel antialiased globe map (smooth-noise coastlines, dark-green coast stroke, shallow-water rim).
+
 ## 6. Process
 17. **Stop 3 (Set Still)**: rigs, props, lighting, ink and lens are built first; the 20 mid-shot keyframes are rendered and checked
     (`npm run check:pudding`, `tools/sheet.py`) and shown to the user. **No full video is rendered until the user approves the Set Still.**

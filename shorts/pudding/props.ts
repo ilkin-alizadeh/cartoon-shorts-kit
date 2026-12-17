@@ -244,24 +244,48 @@ export const seatGeo = () => { const s = rbox(0.56, 0.5, 0.5, 0.08); s.translate
   merged.setAttribute("position", new THREE.BufferAttribute(pos, 3)); merged.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); return merged; };
 
 // ======================= GLOBE =======================
-/** a stylised globe: turquoise sea, green-yellow continents shaped like the real ones (coarse lat/long blobs), white poles */
+/** a stylised globe, CRISP (RULES.md §4): a 2048x1024 equirectangular map computed per pixel — turquoise sea, green-yellow continents
+ *  shaped like the real ones (lat/long blobs whose edges wobble with SMOOTH noise on the sphere, so coastlines are curves, not 3° steps),
+ *  a dark-green coastline stroke and a pale shallow-water rim; every edge is antialiased analytically (coverage across one texel of
+ *  the field), there is no blur, and the texture is mipmapped with 16x anisotropy: razor-sharp at any distance, no pixel stairs */
 export const globe = (r: number) => {
-  const CONT: [number, number, number, number][] = [   // [lat°, lon°, radius°, ...]: blobs that union into continents
-    [50, -100, 22, 0], [35, -95, 18, 0], [62, -120, 16, 0], [20, -100, 9, 0], [70, -45, 12, 0], [-10, -60, 20, 0], [-30, -65, 13, 0], [5, -70, 10, 0],
-    [50, 15, 14, 0], [55, 40, 18, 0], [60, 90, 24, 0], [45, 100, 20, 0], [30, 80, 14, 0], [25, 45, 12, 0], [20, 105, 10, 0], [65, 140, 18, 0],
-    [10, 20, 20, 0], [-10, 25, 18, 0], [25, 10, 16, 0], [-25, 135, 14, 0], [-20, 125, 10, 0], [35, 138, 5, 0], [-2, 115, 7, 0], [54, -3, 4, 0]];
-  const tex = canvasTex(1024, 512, (x, w, h) => {
-    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#38d6ff"); gr.addColorStop(0.5, "#1fa8ff"); gr.addColorStop(1, "#38d6ff"); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-    const img = x.getImageData(0, 0, w, h);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const lat = 90 - (j / h) * 180, lon = (i / w) * 360 - 180; let v = -1;
-      for (const [a, b, rr] of CONT) { const dl = Math.acos(Math.min(1, Math.sin(lat * Math.PI / 180) * Math.sin(a * Math.PI / 180) + Math.cos(lat * Math.PI / 180) * Math.cos(a * Math.PI / 180) * Math.cos((lon - b) * Math.PI / 180))) * 180 / Math.PI;
-        v = Math.max(v, 1 - dl / (rr * (0.85 + 0.3 * hash(Math.floor(lat / 3), Math.floor(lon / 3))))); }
-      const k = (j * w + i) * 4;
-      if (Math.abs(lat) > 74) { img.data[k] = 245; img.data[k + 1] = 250; img.data[k + 2] = 255; }
-      else if (v > 0.04) { img.data[k] = 34; img.data[k + 1] = 110; img.data[k + 2] = 48; }
-      if (v > 0.1 && Math.abs(lat) <= 74) { const t = Math.abs(lat) < 30 ? 0.65 * Math.max(0, 1 - Math.abs(Math.abs(lat) - 20) / 14) : 0; img.data[k] = 86 + 150 * t; img.data[k + 1] = 204 - 10 * t; img.data[k + 2] = 72 + 30 * t; } }
-    x.putImageData(img, 0, 0); x.filter = "blur(1.6px)"; x.drawImage(x.canvas, 0, 0); x.filter = "none"; });
-  const g = new THREE.Group(); mesh(new THREE.SphereGeometry(r, 64, 48), toon("#ffffff", { map: tex }), 0, 0, 0, g); ink(g, 0.2, 8, 3); return g;
+  const CONT: [number, number, number][] = [   // [lat°, lon°, radius°]: blobs that union into continents
+    [50, -100, 22], [35, -95, 18], [62, -120, 16], [20, -100, 9], [70, -45, 12], [-10, -60, 20], [-30, -65, 13], [5, -70, 10],
+    [50, 15, 14], [55, 40, 18], [60, 90, 24], [45, 100, 20], [30, 80, 14], [25, 45, 12], [20, 105, 10], [65, 140, 18],
+    [10, 20, 20], [-10, 25, 18], [25, 10, 16], [-25, 135, 14], [-20, 125, 10], [35, 138, 5], [-2, 115, 7], [54, -3, 4]];
+  const D2R = Math.PI / 180, BL = CONT.map(([a, b, rr]) => ({ sa: Math.sin(a * D2R), ca: Math.cos(a * D2R), b: b * D2R, rr }));
+  const W = 2048, H = 1024, sat = (x: number) => Math.min(1, Math.max(0, x)), cover = (d: number, w: number) => sat(d / w + 0.5);
+  // smooth, seamless wobble on the unit sphere (two octaves of sine products)
+  const wob = (x: number, y: number, z: number) => 0.5 * Math.sin(5.1 * x + 1.3) * Math.sin(4.3 * y + 0.7) * Math.sin(5.7 * z + 2.1) + 0.3 * Math.sin(13.7 * x + 0.4) * Math.sin(11.9 * y + 2.6) * Math.sin(12.3 * z + 1.1)
+    + 0.14 * Math.sin(31.3 * x + 2.2) * Math.sin(27.1 * y + 0.3) * Math.sin(29.7 * z + 1.7) + 0.06 * Math.sin(67.0 * x + 0.9) * Math.sin(59.3 * y + 1.4) * Math.sin(63.1 * z + 2.8);
+  const SEA0 = [24, 190, 255], SEA1 = [10, 128, 236], SHALLOW = [70, 222, 250], COAST = [14, 84, 40], LAND = [58, 196, 52], TROP = [196, 190, 70], ICE = [245, 250, 255];
+  const mixc = (p: number[], q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  const tex = canvasTex(W, H, (x, w, h) => {
+    const img = x.createImageData(w, h), px = Math.PI / h;   // one texel in radians of latitude
+    for (let j = 0; j < h; j++) {
+      const lat = Math.PI / 2 - ((j + 0.5) / h) * Math.PI, sl = Math.sin(lat), cl = Math.cos(lat), latD = Math.abs(lat) / D2R;
+      const sea = mixc(SEA0, SEA1, 1 - Math.abs(lat) / (Math.PI / 2));
+      for (let i = 0; i < w; i++) {
+        const lon = ((i + 0.5) / w) * 2 * Math.PI - Math.PI, X = cl * Math.sin(lon), Y = sl, Z = cl * Math.cos(lon);
+        // signed distance (radians) to the nearest coast: > 0 on land
+        let d = -1e9;
+        for (const c of BL) { const dl = Math.acos(Math.min(1, sl * c.sa + cl * c.ca * Math.cos(lon - c.b))); d = Math.max(d, c.rr * D2R - dl); }
+        d += 0.07 * wob(X, Y, Z);
+        // the texel footprint in radians along the surface (longitude texels shrink towards the poles)
+        const aa = px * 1.0;
+        const land = cover(d, aa), coast = cover(d + 2.4 * px, aa) * (1 - cover(d - 2.4 * px, aa)), shallow = cover(d + 14 * px, 10 * px) * (1 - land);
+        const tr = latD < 34 ? 0.65 * Math.max(0, 1 - Math.abs(latD - 20) / 14) : 0;
+        let c = mixc(sea, SHALLOW, 0.55 * shallow);
+        c = mixc(c, mixc(LAND, TROP, tr), land);
+        c = mixc(c, COAST, coast);
+        const ice = cover(latD - 74 + 1.2 * wob(Z, X, Y), (px / D2R) * 1.0);
+        c = mixc(c, ICE, ice);
+        const k = (j * w + i) * 4; img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+      }
+    }
+    x.putImageData(img, 0, 0); });
+  tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  const g = new THREE.Group(); mesh(new THREE.SphereGeometry(r, 128, 96), toon("#ffffff", { map: tex }), 0, 0, 0, g); ink(g, 0.2, 8, 3); return g;
 };
 /** great-circle arc (unit vectors a → b) lifted to radius r with a hump, as points */
 export const arcPoints = (r: number, a: THREE.Vector3, b: THREE.Vector3, lift = 0.12, n = 64) => { const out: THREE.Vector3[] = []; const ang = a.angleTo(b), ax = new THREE.Vector3().crossVectors(a, b).normalize();
